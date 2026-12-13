@@ -306,9 +306,14 @@ packedimm12: res is imm1623 & imm2427=3
     { imm:4 = res; export imm;}
 
 packedimm12: res is imm1623 & imm2427=1
+    [ res = (imm1623 << 16) | imm1623; ]
+    { imm:4 = res; export imm;}
+
+packedimm12: res is imm1623 & imm2427=2
     [ res = (imm1623 << 24) | (imm1623 << 8); ]
     { imm:4 = res; export imm;}
-    
+
+
 packedimm12: res is imm1622 & imm2325 & imm2627=1
     [ res = ((0x80 | imm1622) << 24 ) >> imm2325; ]
     { imm:4 = res; export imm;}
@@ -332,23 +337,27 @@ notpackedimm12: res is imm1623 & imm2427=0
 
 notpackedimm12: res is imm1623 & imm2427=3
     [ res = ((imm1623 << 24) | (imm1623 << 16) | (imm1623 << 8) | imm1623)^0xffffffff; ]
-    { imm:4 = res^0xffffffff; export imm;}
+    { imm:4 = res; export imm;}
 
 notpackedimm12: res is imm1623 & imm2427=1
+    [ res = ((imm1623 << 16) | imm1623)^0xffffffff; ]
+    { imm:4 = res; export imm;}
+
+notpackedimm12: res is imm1623 & imm2427=2
     [ res = ((imm1623 << 24) | (imm1623 << 8))^0xffffffff; ]
-    { imm:4 = res^0xffffffff; export imm;}
+    { imm:4 = res; export imm;}
 
 notpackedimm12: res is imm1622 & imm2325 & imm2627=1
     [ res = (((0x80 | imm1622) << 24 ) >> imm2325)^0xffffffff; ]
-    { imm:4 = 0xffffffff^res; export imm;}
+    { imm:4 = res; export imm;}
 
 notpackedimm12: res is imm1622 & imm2325 & imm2627=2
     [ res = (((0x80 | imm1622) << 16 ) >> imm2325)^0xffffffff; ]
-    { imm:4 = 0xffffffff^res; export imm;}
+    { imm:4 = res; export imm;}
 
 notpackedimm12: res is imm1622 & imm2325 & imm2627=3
     [ res = (((0x80 | imm1622) << 8 ) >> imm2325)^0xffffffff; ]
-    { imm:4 = 0xffffffff^res; export imm;}
+    { imm:4 = res; export imm;}
 
 #
 # 9-bit jump immediate (pc-relative)
