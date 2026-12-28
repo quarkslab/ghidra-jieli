@@ -335,6 +335,38 @@
     eregA = eregB s/ eregC;
 }
 
+#
+# rD = rS / rT (64-bit unsigned dividend, 32-bit divisor)
+# => div.u.ppr
+#
+:div edregA, edregB, eregC is group=7 & ins0011=0x1f6 ; edregA & edregB & eregC & imm1620=0 & imm2828=0
+{
+    local num:8 = edregB;
+    local den:8 = zext(eregC);
+    if (den == 0) goto <zero>;
+    edregA = num / den;
+    goto <done>;
+<zero>
+    edregA = 0;
+<done>
+}
+
+#
+# rD = rS / rT (64-bit signed dividend, 32-bit divisor)
+# => div.s.ppr
+#
+:div.s edregA, edregB, eregC is group=7 & ins0011=0x1f6 ; edregA & edregB & eregC & imm1620=0 & imm2828=1
+{
+    local num:8 = edregB;
+    local den:8 = sext(eregC);
+    if (den == 0) goto <zero>;
+    edregA = num s/ den;
+    goto <done>;
+<zero>
+    edregA = 0;
+<done>
+}
+
 
 ###########################################################################################
 # Absolute value
@@ -353,13 +385,13 @@
 }
 
 ###########################################################################################
-# Min value
+# Min / max value
 ###########################################################################################
 
 #
 # rA = umin(rB, rC) (unsigned)
 #
-:umin eregA, eregB, eregC is group=7 & ins0011=0x435 ; eregA & eregB & eregC & imm1619=0
+:umin eregA, eregB, eregC is group=7 & ins0411=0x43 & ins0203=0x1 & imm0000=1 ; eregA & eregB & eregC & imm1619=0
 {
     if (eregB <= eregC) goto <skip>;
     eregA = eregC;
@@ -371,11 +403,154 @@
 #
 # rA = smin(rB, rC) (signed)
 #
-:smin eregA, eregB, eregC is group=7 & ins0011=0x435 ; eregA & eregB & eregC & imm1619=1
+:smin eregA, eregB, eregC is group=7 & ins0411=0x43 & ins0203=0x1 & imm0000=1 ; eregA & eregB & eregC & imm1619=1
 {
     if (eregB s<= eregC) goto <skip>;
     eregA = eregC;
     goto inst_next;
 <skip>
     eregA = eregB;
+}
+
+#
+# rA = umax(rB, rC) (unsigned)
+#
+:umax eregA, eregB, eregC is group=7 & ins0411=0x43 & ins0203=0x1 & imm0000=0 ; eregA & eregB & eregC & imm1619=0
+{
+    if (eregB >= eregC) goto <skip>;
+    eregA = eregC;
+    goto inst_next;
+<skip>
+    eregA = eregB;
+}
+
+#
+# rA = smax(rB, rC) (signed)
+#
+:smax eregA, eregB, eregC is group=7 & ins0411=0x43 & ins0203=0x1 & imm0000=0 ; eregA & eregB & eregC & imm1619=1
+{
+    if (eregB s>= eregC) goto <skip>;
+    eregA = eregC;
+    goto inst_next;
+<skip>
+    eregA = eregB;
+}
+
+###########################################################################################
+# Follow-up 9: stack add, saturating add/sub, signed sat16, halfword MAC subtract
+#
+# Reference encodings (pi32v2.toml):
+#   add.sp_i.l  : group=7 & ins0411=0x8F & ins0303=0 & imm0002 ; off0212s (scale 4)
+#   add.rrre    : group=7 & ins0411=0x43 & ins0303=1 & imm0000 ; eregA & eregC & eregB & imm1619<8
+#   sub.rrre    : same word0 ; eregA & eregC & eregB & imm1619>=8
+#                 word1 rrrr tttt ssss 0/1---: r=bits15..12, t=bits11..8, s=bits7..4;
+#                 n=0 (usat), n=1 (ssat)
+#   sat16.s.rr  : group=7 & ins0411=0x07 & ins0303=1 & imm0002<4 ; eregA & eregC & imm1623=1
+#   msub.s.prr  : group=7 & ins0011=0x1FE ; edregA & w1212=1 & eregC & eregB & imm1619=0
+###########################################################################################
+
+# sp += n
+:add.sp_i.l sp, n is group=7 & ins0411=0x8F & ins0303=0 & imm0002 & sp ; off0212s
+[ n = off0212s * 4; ]
+{
+    sp = sp + n;
+}
+
+# rA = rB + rC (usat)
+:add.rrre eregA, eregB, eregC is group=7 & ins0411=0x43 & ins0303=1 & imm0000=0 ; eregA & eregC & eregB & imm1619 < 8
+{
+    local wide:8 = zext(eregB) + zext(eregC);
+    if (wide > 0xffffffff) goto <hi>;
+    eregA = wide:4;
+    goto <done>;
+<hi>
+    eregA = 0xffffffff;
+<done>
+}
+
+# rA = rB + rC (ssat)
+:add.rrre eregA, eregB, eregC is group=7 & ins0411=0x43 & ins0303=1 & imm0000=1 ; eregA & eregC & eregB & imm1619 < 8
+{
+    local wide:8 = sext(eregB) + sext(eregC);
+    if (wide s> 0x7fffffff) goto <hi>;
+    if (wide s< -2147483648) goto <lo>;
+    eregA = wide:4;
+    goto <done>;
+<hi>
+    eregA = 0x7fffffff;
+    goto <done>;
+<lo>
+    eregA = 0x80000000;
+<done>
+}
+
+# rA = rB - rC (usat)
+:sub.rrre eregA, eregB, eregC is group=7 & ins0411=0x43 & ins0303=1 & imm0000=0 ; eregA & eregC & eregB & imm1619 >= 8
+{
+    if (eregB < eregC) goto <zero>;
+    eregA = eregB - eregC;
+    goto <done>;
+<zero>
+    eregA = 0;
+<done>
+}
+
+# rA = rB - rC (ssat)
+:sub.rrre eregA, eregB, eregC is group=7 & ins0411=0x43 & ins0303=1 & imm0000=1 ; eregA & eregC & eregB & imm1619 >= 8
+{
+    local wide:8 = sext(eregB) - sext(eregC);
+    if (wide s> 0x7fffffff) goto <hi>;
+    if (wide s< -2147483648) goto <lo>;
+    eregA = wide:4;
+    goto <done>;
+<hi>
+    eregA = 0x7fffffff;
+    goto <done>;
+<lo>
+    eregA = 0x80000000;
+<done>
+}
+
+# rA = sat16(rC) (s) ; preserves psr bits 0..1, updates Z/N only
+:sat16.s.rr eregA, eregC is group=7 & ins0411=0x07 & ins0303=1 & imm0002 < 4 ; eregA & eregC & imm1623=1
+{
+    local a:4 = eregC;
+    local t:4;
+    if (a s> 32767) goto <hi>;
+    if (a s< -32768) goto <lo>;
+    t = (a << 16) s>> 16;
+    goto <setflags>;
+<hi>
+    t = 0x7fff;
+    goto <setflags>;
+<lo>
+    t = 0xffff8000;
+<setflags>
+    eregA = t;
+    psr = psr & 0xfffffff3;
+    if (t == 0) goto <zset>;
+    goto <nchk>;
+<zset>
+    psr = psr | 4;
+<nchk>
+    if (t s< 0) goto <negset>;
+    goto <done>;
+<negset>
+    psr = psr | 8;
+<done>
+}
+
+# rPair -= rB * rC (s) ; C = no borrow, preserve other visible flag bits
+:msub.s.prr edregA, eregB, eregC is group=7 & ins0011=0x1FE ; edregA & w1212=1 & eregC & eregB & imm1619=0
+{
+    local prod:8 = sext(eregB) * sext(eregC);
+    local old:8 = edregA;
+    local res:8 = old - prod;
+    edregA = res;
+    psr = psr & 0xfffffffd;
+    if (old >= prod) goto <setc>;
+    goto <done>;
+<setc>
+    psr = psr | 2;
+<done>
 }

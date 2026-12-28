@@ -10,7 +10,6 @@
 #
 :sub regAl, regBl, regCxl is group=6 & ins0912=0xF & regAl & regBl & regCxl
 {
-    # next instruction is executed first
-    delayslot(1);
+    # parainst wrapper already supplies the parallel delay slot
 	regAl = regBl - regCxl;
 }

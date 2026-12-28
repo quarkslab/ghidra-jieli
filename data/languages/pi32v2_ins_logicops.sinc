@@ -39,7 +39,7 @@
 #
 # [rA+imm6] |= packedimm12
 #
-:or [eregA+#offset], #packedimm12 is group=7 & ins0611=0x3C  & imm0005; eregA & packedimm12
+:or [eregA+#offset], #packedimm12 is group=7 & ins1112=0b01 & ins0611=0x3C  & imm0005; eregA & packedimm12
 [ offset = imm0005*4; ]
 {
     addr:4 = eregA + offset;
@@ -341,9 +341,117 @@
 # Or [reg+imm8] |= bitmask
 # [rA+imm8] |= bitmask
 # or [rA+offset], bitmask
-:or [eregA+offset], #packedimm12 is group=7 & ins0411=0xf0 & imm0003 ; eregA & packedimm12
+:or [eregA+offset], #packedimm12 is group=7 & ins0411=0xf0 & ins1112=0b01 & imm0003 ; eregA & packedimm12
 [ offset = imm0003*4; ]
 {
     addr:4 = eregA + offset;
     *:4 addr = *:4 addr | packedimm12;
+}
+
+###########################################################################################
+# Follow-up 9: RMW shifts, XOR register, AND/XOR modified-immediate
+#
+# Reference encodings:
+#   rmw.lsl.i / lsr.i / asr.i:
+#     word0 111010000110110m = group=7 & ins0411=0x86 & ins0203=3 & bit0101=0 & imm0000
+#     word1 rrr rmmmm nnnnnn 00/10/11 = eregA & imm2427 & off0207s & imm1617=sel
+#     m raw 5 bits = (imm0000 << 4) | imm2427; raw 0 means 32.
+#     n = off0207s * 4 (signed 6-bit scale 4).
+#   rmw.xor.r:
+#     word0 0xE864 = group=7 & ins0011=0x864
+#     word1 rrrr ssss nnnnnn 01 = eregA & eregC & off0207s & imm1617=1
+#   rmw.and.modimm / rmw.xor.modimm:
+#     word0 1110111110nnnnnn : group=7 & ins0611=0x3E / 0x3D & imm0005s (scale 4)
+#     word1 rrrr mmmmmmmmmmmm : eregA & modimm32
+###########################################################################################
+
+# [rA+n] <<= m
+:rmw.lsl.i [eregA+n], m is group=7 & ins0411=0x86 & ins0203=3 & bit0101=0 & imm0000 ; eregA & imm2427 & off0207s & imm1617=0
+[ n = off0207s * 4; m = (imm0000 << 4) | imm2427; ]
+{
+    local addr:4 = eregA + n;
+    local val:4 = *:4 addr;
+    local cnt:4 = m;
+    if (cnt == 0) goto <c32>;
+    goto <havec>;
+<c32>
+    cnt = 32;
+<havec>
+    if (cnt == 32) goto <sh32>;
+    val = val << cnt;
+    goto <store>;
+<sh32>
+    val = 0;
+<store>
+    *:4 addr = val;
+}
+
+# [rA+n] >>= m
+:rmw.lsr.i [eregA+n], m is group=7 & ins0411=0x86 & ins0203=3 & bit0101=0 & imm0000 ; eregA & imm2427 & off0207s & imm1617=2
+[ n = off0207s * 4; m = (imm0000 << 4) | imm2427; ]
+{
+    local addr:4 = eregA + n;
+    local val:4 = *:4 addr;
+    local cnt:4 = m;
+    if (cnt == 0) goto <c32>;
+    goto <havec>;
+<c32>
+    cnt = 32;
+<havec>
+    if (cnt == 32) goto <sh32>;
+    val = val >> cnt;
+    goto <store>;
+<sh32>
+    val = 0;
+<store>
+    *:4 addr = val;
+}
+
+# [rA+n] >>>= m
+:rmw.asr.i [eregA+n], m is group=7 & ins0411=0x86 & ins0203=3 & bit0101=0 & imm0000 ; eregA & imm2427 & off0207s & imm1617=3
+[ n = off0207s * 4; m = (imm0000 << 4) | imm2427; ]
+{
+    local addr:4 = eregA + n;
+    local val:4 = *:4 addr;
+    local cnt:4 = m;
+    if (cnt == 0) goto <c32>;
+    goto <havec>;
+<c32>
+    cnt = 32;
+<havec>
+    if (cnt == 32) goto <sh32>;
+    val = val s>> cnt;
+    goto <store>;
+<sh32>
+    if (val s< 0) goto <neg>;
+    val = 0;
+    goto <store>;
+<neg>
+    val = 0xffffffff;
+<store>
+    *:4 addr = val;
+}
+
+# [rA+n] ^= rC
+:rmw.xor.r [eregA+n], eregC is group=7 & ins0011=0x864 ; eregA & eregC & off0207s & imm1617=1
+[ n = off0207s * 4; ]
+{
+    local addr:4 = eregA + n;
+    *:4 addr = *:4 addr ^ eregC;
+}
+
+# [rA+n] &= modimm
+:rmw.and.modimm [eregA+n], modimm32 is group=7 & ins0611=0x3E & imm0005s ; eregA & modimm32
+[ n = imm0005s * 4; ]
+{
+    local addr:4 = eregA + n;
+    *:4 addr = *:4 addr & modimm32;
+}
+
+# [rA+n] ^= modimm
+:rmw.xor.modimm [eregA+n], modimm32 is group=7 & ins0611=0x3D & imm0005s ; eregA & modimm32
+[ n = imm0005s * 4; ]
+{
+    local addr:4 = eregA + n;
+    *:4 addr = *:4 addr ^ modimm32;
 }

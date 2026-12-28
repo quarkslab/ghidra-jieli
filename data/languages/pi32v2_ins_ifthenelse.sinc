@@ -46,9 +46,9 @@
 }
 
 #
-# if (rA != #imm1623) then { ... } else { ... }
+# if (rA != #imm1627s) then { ... } else { ... }
 #
-:if (regA != #imm1623) { is group=7 & ins0411=0x8B & regA ; imm2427=0 & imm1623 & ifcnt & elsecnt
+:if (regA != #imm1627s) { is group=7 & ins0411=0x8B & regA ; imm1627s & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -57,7 +57,7 @@
     ifblock=1; globalset(inst_next, ifblock);
 ]
 {
-    if (regA == imm1623) goto <else>;
+    if (regA == imm1627s) goto <else>;
     cres=1;
     goto <end>;
 
@@ -67,9 +67,29 @@
 }
 
 #
-# ifs (rA <= #packedimm12) { ... } else { ... }
+# if (rA != #packedimm12) then { ... } else { ... }
 #
-:ifs (regA <= #packedimm12) { is group=7 & ins0411=0xEB & regA ; packedimm12 & ifcnt & elsecnt
+:if (regA != #packedimm12) { is group=7 & ins0411=0x8A & regA ; packedimm12 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA == packedimm12) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# ifs (rA <= #imm1627s) { ... } else { ... } (signed 12-bit)
+#
+:ifs (regA <= #imm1627s) { is group=7 & ins0411=0xEB & regA ; imm1627s & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -78,7 +98,7 @@
     ifblock=1; globalset(inst_next, ifblock);
 ]
 {
-    if (regA s> packedimm12) goto <else>;
+    if (regA s> imm1627s) goto <else>;
     cres=1;
     goto <end>;
 
@@ -110,9 +130,9 @@
 }
 
 #
-# ifs (rA >= #imm1627) { ... } else { ... }
+# ifs (rA >= #imm1627s) { ... } else { ... } (signed 12-bit)
 #
-:ifs (regA >= #imm1627) { is group=7 & ins0411=0xD3 & regA ; imm1627 & ifcnt & elsecnt
+:ifs (regA >= #imm1627s) { is group=7 & ins0411=0xD3 & regA ; imm1627s & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -121,7 +141,7 @@
     ifblock=1; globalset(inst_next, ifblock);
 ]
 {
-    if (regA s< imm1627) goto <else>;
+    if (regA s< imm1627s) goto <else>;
     cres=1;
     goto <end>;
 
@@ -173,9 +193,9 @@
 }
 
 #
-# if (rA <= #packedimm12) { ... } else { ... }
+# if (rA <= #imm1627) { ... } else { ... } (unsigned 12-bit)
 #
-:if (regA <= #packedimm12) { is group=7 & ins0411=0xCB & regA ; packedimm12 & ifcnt & elsecnt
+:if (regA <= #imm1627) { is group=7 & ins0411=0xCB & regA ; imm1627 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -184,7 +204,7 @@
     ifblock=1; globalset(inst_next, ifblock);
 ]
 {
-    if (regA > packedimm12) goto <else>;
+    if (regA > imm1627) goto <else>;
     cres=1;
     goto <end>;
 
@@ -194,9 +214,9 @@
 }
 
 #
-# if (rA > #packedimm12) { ... } else { ... }
+# if (rA > #imm1627) { ... } else { ... } (unsigned 12-bit)
 #
-:if (regA > #packedimm12) { is group=7 & ins0411=0xC3 & regA ; packedimm12 & ifcnt & elsecnt
+:if (regA > #imm1627) { is group=7 & ins0411=0xC3 & regA ; imm1627 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -205,7 +225,7 @@
     ifblock=1; globalset(inst_next, ifblock);
 ]
 {
-    if (regA <= packedimm12) goto <else>;
+    if (regA <= imm1627) goto <else>;
     cres=1;
     goto <end>;
 
@@ -238,7 +258,7 @@
 #
 # if ((rA & #packedimm12) == 0) { ... } else { ... }
 #
-:if ((regA & #packedimm12) != 0) { is group=7 & ins0411=0xA2 & regA ; packedimm12 & ifcnt & elsecnt
+:if ((regA & #packedimm12) == 0) { is group=7 & ins0411=0xA2 & regA ; packedimm12 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -301,7 +321,7 @@
 #
 # ifs (rA >= rB) then { ... } else { ... }
 #
-:ifs (regA >= eregC) { is group=7 & ins0411=0xD1 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:ifs (regA >= eregC) { is group=7 & ins0411=0xD1 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -322,7 +342,7 @@
 #
 # ifs (rA <= rB) then { ... } else { ... }
 #
-:ifs (regA <= eregC) { is group=7 & ins0411=0xE9 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:ifs (regA <= eregC) { is group=7 & ins0411=0xE9 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -343,7 +363,7 @@
 #
 # ifs (rA < rB) then { ... } else { ... }
 #
-:ifs (regA < eregC) { is group=7 & ins0411=0xD9 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:ifs (regA < eregC) { is group=7 & ins0411=0xD9 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -364,7 +384,7 @@
 # 
 # if (rB == rA) then { ... } else { ... }
 #
-:if (regA == eregC) { is group=7 & ins0411=0x81 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:if (regA == eregC) { is group=7 & ins0411=0x81 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -385,7 +405,7 @@
 # 
 # if (rB != rA) then { ... } else { ... }
 #
-:if (regA != eregC) { is group=7 & ins0411=0x89 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:if (regA != eregC) { is group=7 & ins0411=0x89 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -406,7 +426,7 @@
 # 
 # if (rB < rA) then { ... } else { ... }
 #
-:if (regA < eregC) { is group=7 & ins0411=0x99 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:if (regA < eregC) { is group=7 & ins0411=0x99 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -427,7 +447,7 @@
 # 
 # if (rB > rA) then { ... } else { ... }
 #
-:if (regA > eregC) { is group=7 & ins0411=0xC1 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:if (regA > eregC) { is group=7 & ins0411=0xC1 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -448,7 +468,7 @@
 # 
 # if (rB >= rA) then { ... } else { ... }
 #
-:if (regA >= eregC) { is group=7 & ins0411=0x91 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:if (regA >= eregC) { is group=7 & ins0411=0x91 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -469,7 +489,7 @@
 # 
 # if (rB >= rA) then { ... } else { ... }
 #
-:if (regA <= eregC) { is group=7 & ins0411=0xC9 & regA ; eregC & imm1623=0 & ifcnt & elsecnt
+:if (regA <= eregC) { is group=7 & ins0411=0xC9 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
 [
     # Save instructions count for then and else branches
     thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
@@ -521,6 +541,415 @@
 ]
 {
     if ((regA & eregC) == 0) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# if (rA < #imm12) { ... } else { ... } (unsigned)
+#
+:if (regA < #imm1627) { is group=7 & ins0411=0x9b & regA ; imm1627 & ifcnt & elsecnt
+[
+    # Save instructions count for then and else branches
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA >= imm1627) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+#
+# if (rA < #packedimm12) { ... } else { ... } (unsigned)
+#
+:if (regA < #packedimm12) { is group=7 & ins0411=0x9A & regA ; packedimm12 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA >= packedimm12) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# if (rA > #packedimm12) { ... } else { ... } (unsigned)
+#
+:if (regA > #packedimm12) { is group=7 & ins0411=0xC2 & regA ; packedimm12 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA <= packedimm12) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# if (rA <= #packedimm12) { ... } else { ... } (unsigned)
+#
+:if (regA <= #packedimm12) { is group=7 & ins0411=0xCA & regA ; packedimm12 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA > packedimm12) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# ifs (rA > rB) { ... } else { ... } (signed)
+#
+:ifs (regA > eregC) { is group=7 & ins0411=0xE1 & regA ; eregC & imm1623 < 0x80 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA s<= eregC) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# ifs (rA > #packedimm12) { ... } else { ... } (signed)
+#
+:ifs (regA > #packedimm12) { is group=7 & ins0411=0xE2 & regA ; packedimm12 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA s<= packedimm12) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# ifs (rA > #imm1627s) { ... } else { ... } (signed 12-bit)
+#
+:ifs (regA > #imm1627s) { is group=7 & ins0411=0xE3 & regA ; imm1627s & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA s<= imm1627s) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# ifs (rA <= #packedimm12) { ... } else { ... } (signed)
+#
+:ifs (regA <= #packedimm12) { is group=7 & ins0411=0xEA & regA ; packedimm12 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    if (regA s> packedimm12) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.eq (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.eq (regA == eregC) { is group=7 & ins0411=0x81 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    local cond:1 = a f== b;
+    if (cond == 0) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.une (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.une (regA != eregC) { is group=7 & ins0411=0x89 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    local cond:1 = a f!= b;
+    if (cond == 0) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.uge (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.uge (regA >= eregC) { is group=7 & ins0411=0x91 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    if (a f< b) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.lt (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.lt (regA < eregC) { is group=7 & ins0411=0x99 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    local cond:1 = a f< b;
+    if (cond == 0) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.ugt (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.ugt (regA > eregC) { is group=7 & ins0411=0xc1 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    if (a f<= b) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.le (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.le (regA <= eregC) { is group=7 & ins0411=0xc9 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    local cond:1 = a f<= b;
+    if (cond == 0) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.ge (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.ge (regA >= eregC) { is group=7 & ins0411=0xd1 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    local cond:1 = a f>= b;
+    if (cond == 0) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.ult (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.ult (regA < eregC) { is group=7 & ins0411=0xd9 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    if (a f>= b) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.gt (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.gt (regA > eregC) { is group=7 & ins0411=0xe1 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    local cond:1 = a f> b;
+    if (cond == 0) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.ule (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.ule (regA <= eregC) { is group=7 & ins0411=0xe9 & regA ; eregC & imm1623 >= 0x80 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    if (a f> b) goto <else>;
+    cres=1;
+    goto <end>;
+
+<else>
+    cres=0;
+<end>
+}
+
+#
+# iff.ne (float conditional block; w2 bits 7..6 = 10)
+#
+:iff.ne (regA != eregC) { is group=7 & ins0411=0xa1 & regA ; eregC & imm1623 >= 0x81 & imm1623 < 0xc0 & ifcnt & elsecnt
+[
+    thenbranch=ifcnt+1; globalset(inst_next, thenbranch);
+    elsebranch=elsecnt; globalset(inst_next, elsebranch);
+
+    ifblock=1; globalset(inst_next, ifblock);
+]
+{
+    local a:4 = regA;
+    local b:4 = eregC;
+    local cond:1 = ((a f== a) && (b f== b)) && (a f!= b);
+    if (cond == 0) goto <else>;
     cres=1;
     goto <end>;
 

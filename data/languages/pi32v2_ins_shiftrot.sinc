@@ -92,24 +92,390 @@
     eregA = eregB >> imm6;
 }
 
+###########################################################################################
+# 64-bit pair shifts (immediate and register count)
 #
-# rA_rB >>= #imm6
+# Encodings from pi32v2.toml:
+#   pair.i word0 0xE1D0, word1 rrr0 00nn 0000 nnnn (lsl) / 10... (lsr) / 11... (asr)
+#          n is 6 bits: w0809<<4 | imm1619, raw 0 means 64.
+#   pair.r word0 0xE1D8, word1 rrr0 ssss 00000000 (lsl) / 10 (lsr) / 11 (asr)
+#   Pair index is top 3 bits (edregA) in word1; bit 12 is fixed 0.
 #
-:lsr edregA, #imm6 is group=7 & ins0011=0x1d0 ; edregA & imm2627=0 & eregB=0 & imm1619 & imm2425
-[ imm6 = (imm2425 << 4) | imm1619; ]
+# Hardware notes: register/file count uses low 8 bits; >64 acts as 64; 0 leaves
+# the pair unchanged and keeps C. Otherwise only C is written (last bit shifted
+# out); N, Z and V are kept.
+###########################################################################################
+
+# pair <<= #n
+:lsl edregA, #n is group=7 & ins0011=0x1d0 ; edregA & w1212=0 & w1011=0 & w0809 & w0407=0 & imm1619
+[ n = (w0809 << 4) | imm1619; ]
 {
-    edregA = edregA >> imm6;
+    local old:8 = edregA;
+    local res:8;
+    local idx:4;
+    local carry8:8;
+    local c4:4;
+    local cnt:4 = n;
+    if (cnt == 0) goto <cap64>;
+    goto <havecnt>;
+<cap64>
+    cnt = 64;
+<havecnt>
+    if (cnt == 64) goto <sh64>;
+    res = old << cnt;
+    idx = 64 - cnt;
+    carry8 = (old >> idx) & 1;
+    c4 = carry8:4;
+    edregA = res;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+    goto <done>;
+<sh64>
+    carry8 = old & 1;
+    c4 = carry8:4;
+    edregA = 0;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+<done>
 }
 
-#
-# rA_rB <<= #imm6
-#
-:lsl edregA, #imm6 is group=7 & ins0011=0x1d0 ; edregA & imm2627=2 & eregB=0 & imm1619 & imm2425
-[ imm6 = (imm2425 << 4) | imm1619; ]
+# pair >>= #n
+:lsr edregA, #n is group=7 & ins0011=0x1d0 ; edregA & w1212=0 & w1011=2 & w0809 & w0407=0 & imm1619
+[ n = (w0809 << 4) | imm1619; ]
 {
-    edregA = edregA << imm6;
+    local old:8 = edregA;
+    local res:8;
+    local idx:4;
+    local carry8:8;
+    local c4:4;
+    local cnt:4 = n;
+    if (cnt == 0) goto <cap64>;
+    goto <havecnt>;
+<cap64>
+    cnt = 64;
+<havecnt>
+    if (cnt == 64) goto <sh64>;
+    res = old >> cnt;
+    idx = cnt - 1;
+    carry8 = (old >> idx) & 1;
+    c4 = carry8:4;
+    edregA = res;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+    goto <done>;
+<sh64>
+    carry8 = (old >> 63) & 1;
+    c4 = carry8:4;
+    edregA = 0;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+<done>
 }
 
+# pair >>>= #n
+:asr edregA, #n is group=7 & ins0011=0x1d0 ; edregA & w1212=0 & w1011=3 & w0809 & w0407=0 & imm1619
+[ n = (w0809 << 4) | imm1619; ]
+{
+    local old:8 = edregA;
+    local res:8;
+    local idx:4;
+    local carry8:8;
+    local c4:4;
+    local cnt:4 = n;
+    if (cnt == 0) goto <cap64>;
+    goto <havecnt>;
+<cap64>
+    cnt = 64;
+<havecnt>
+    if (cnt == 64) goto <sh64>;
+    res = old s>> cnt;
+    idx = cnt - 1;
+    carry8 = (old >> idx) & 1;
+    c4 = carry8:4;
+    edregA = res;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+    goto <done>;
+<sh64>
+    carry8 = (old >> 63) & 1;
+    c4 = carry8:4;
+    if (old s< 0) goto <neg>;
+    edregA = 0;
+    goto <cset>;
+<neg>
+    edregA = 0xffffffffffffffff;
+<cset>
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+<done>
+}
+
+# pair <<= rS
+:lsl edregA, eregC is group=7 & ins0011=0x1d8 ; edregA & w1212=0 & eregC & imm1623=0
+{
+    local old:8 = edregA;
+    local cnt:4 = eregC & 0xff;
+    local res:8;
+    local idx:4;
+    local carry8:8;
+    local c4:4;
+    if (cnt == 0) goto <done>;
+    if (cnt > 64) goto <cap64>;
+    goto <havecnt>;
+<cap64>
+    cnt = 64;
+<havecnt>
+    if (cnt == 64) goto <sh64>;
+    res = old << cnt;
+    idx = 64 - cnt;
+    carry8 = (old >> idx) & 1;
+    c4 = carry8:4;
+    edregA = res;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+    goto <done>;
+<sh64>
+    carry8 = old & 1;
+    c4 = carry8:4;
+    edregA = 0;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+<done>
+}
+
+# pair >>= rS
+:lsr edregA, eregC is group=7 & ins0011=0x1d8 ; edregA & w1212=0 & eregC & imm1623=2
+{
+    local old:8 = edregA;
+    local cnt:4 = eregC & 0xff;
+    local res:8;
+    local idx:4;
+    local carry8:8;
+    local c4:4;
+    if (cnt == 0) goto <done>;
+    if (cnt > 64) goto <cap64>;
+    goto <havecnt>;
+<cap64>
+    cnt = 64;
+<havecnt>
+    if (cnt == 64) goto <sh64>;
+    res = old >> cnt;
+    idx = cnt - 1;
+    carry8 = (old >> idx) & 1;
+    c4 = carry8:4;
+    edregA = res;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+    goto <done>;
+<sh64>
+    carry8 = (old >> 63) & 1;
+    c4 = carry8:4;
+    edregA = 0;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+<done>
+}
+
+# pair >>>= rS
+:asr edregA, eregC is group=7 & ins0011=0x1d8 ; edregA & w1212=0 & eregC & imm1623=3
+{
+    local old:8 = edregA;
+    local cnt:4 = eregC & 0xff;
+    local res:8;
+    local idx:4;
+    local carry8:8;
+    local c4:4;
+    if (cnt == 0) goto <done>;
+    if (cnt > 64) goto <cap64>;
+    goto <havecnt>;
+<cap64>
+    cnt = 64;
+<havecnt>
+    if (cnt == 64) goto <sh64>;
+    res = old s>> cnt;
+    idx = cnt - 1;
+    carry8 = (old >> idx) & 1;
+    c4 = carry8:4;
+    edregA = res;
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+    goto <done>;
+<sh64>
+    carry8 = (old >> 63) & 1;
+    c4 = carry8:4;
+    if (old s< 0) goto <neg>;
+    edregA = 0;
+    goto <cset>;
+<neg>
+    edregA = 0xffffffffffffffff;
+<cset>
+    psr = (psr & 0xfffffffd) | (c4 << 1);
+<done>
+}
+
+###########################################################################################
+# Follow-up 9 fix: signed saturating pair shift (`lsr.s.rpi`) and rounded pair
+# shift (`shiftr.rpi.mode`).  Word0 bit 12 is the parallel-twin flag and is
+# handled by parainst; both plain and `.p` forms share the lower 12-bit opcode.
+#
+# lsr.s.rpi      : word0 0xE1DE / 0xF1DE (ins0011=0x1DE)
+#                  word1 rrrr 10nn sss0 nnnn ; n = (bits9..8 << 4) | bits3..0
+# shiftr.rpi.mode: word0 0xE1D2 / 0xF1D2 (ins0011=0x1D2)
+#                  word1 rrrr n p mm sss p mmmm
+#                  n=0 logical(>>), n=1 arithmetic(>>>); p=0 up,1 even,2 round,3 zero
+###########################################################################################
+
+# rA = rPair >>> n (signed, saturating to signed 32-bit)
+:lsr.s.rpi eregA, edregB, #n is group=7 & ins0011=0x1de ; eregA & edregB & w1011=2 & sh_plo=0 & w0809 & imm1619
+[ n = (w0809 << 4) | imm1619; ]
+{
+    local old:8 = edregB;
+    local cnt:4 = n;
+    local shifted:8 = old s>> cnt;
+    local res32:4;
+    local c8:8 = 0;
+    local idx:4;
+    local n4:4;
+    local z4:4 = 0;
+    local c4:4;
+    if (cnt == 0) goto <clamp>;
+    idx = cnt - 1;
+    c8 = (old >> idx) & 1;
+<clamp>
+    if (shifted s> 0x7fffffff) goto <satpos>;
+    if (shifted s< -2147483648) goto <satneg>;
+    res32 = shifted:4;
+    goto <flags>;
+<satpos>
+    res32 = 0x7fffffff;
+    goto <flags>;
+<satneg>
+    res32 = 0x80000000;
+<flags>
+    n4 = (res32 >> 31) & 1;
+    c4 = c8:4;
+    if (res32 != 0) goto <zset>;
+    z4 = 1;
+<zset>
+    eregA = res32;
+    psr = (psr & 0xfffffff1) | (n4 << 3) | (z4 << 2) | (c4 << 1);
+}
+
+# rA = rPair >> m {up,even,round,zero}  (logical, unsigned saturate)
+:shiftr.rpi.mode eregA, edregB, #m, #p is group=7 & ins0011=0x1d2 ; eregA & edregB & sh_n=0 & sh_phi & w0809 & sh_plo & imm1619
+[ m = (w0809 << 4) | imm1619; p = (sh_phi << 1) | sh_plo; ]
+{
+    local old:8 = edregB;
+    local cnt:4 = m;
+    local mode:4 = p;
+    local q:8 = old >> cnt;
+    local frac:8;
+    local half:8;
+    local mask:8;
+    local one:8 = 1;
+    local inc8:8 = 0;
+    local rounded:8;
+    local res32:4;
+    local c8:8 = 0;
+    local idx:4;
+    local n4:4;
+    local z4:4 = 0;
+    local c4:4;
+    if (cnt == 0) goto <noround>;
+    idx = cnt - 1;
+    half = one << idx;
+    mask = (one << cnt) - 1;
+    frac = old & mask;
+    c8 = (old >> idx) & 1;
+    if (frac > half) goto <inc1>;
+    if (frac < half) goto <round>;
+    if (mode == 1) goto <tieeven>;
+    if (mode == 3) goto <round>;
+    goto <inc1>;
+<tieeven>
+    if ((q & 1) != 0) goto <inc1>;
+    goto <round>;
+<inc1>
+    inc8 = 1;
+<round>
+    rounded = q + inc8;
+    goto <saturate>;
+<noround>
+    rounded = q;
+    c8 = 0;
+<saturate>
+    if (rounded > 0xffffffff:8) goto <umax>;
+    res32 = rounded:4;
+    goto <flags>;
+<umax>
+    res32 = 0xffffffff;
+<flags>
+    n4 = (res32 >> 31) & 1;
+    c4 = c8:4;
+    if (res32 != 0) goto <zset>;
+    z4 = 1;
+<zset>
+    eregA = res32;
+    psr = (psr & 0xfffffff1) | (n4 << 3) | (z4 << 2) | (c4 << 1);
+}
+
+# rA = rPair >>> m {up,even,round,zero}  (arithmetic, signed saturate)
+:shiftr.rpi.mode eregA, edregB, #m, #p is group=7 & ins0011=0x1d2 ; eregA & edregB & sh_n=1 & sh_phi & w0809 & sh_plo & imm1619
+[ m = (w0809 << 4) | imm1619; p = (sh_phi << 1) | sh_plo; ]
+{
+    local old:8 = edregB;
+    local cnt:4 = m;
+    local mode:4 = p;
+    local q:8 = old s>> cnt;
+    local frac:8;
+    local half:8;
+    local mask:8;
+    local one:8 = 1;
+    local inc8:8 = 0;
+    local rounded:8;
+    local res32:4;
+    local c8:8 = 0;
+    local idx:4;
+    local n4:4;
+    local z4:4 = 0;
+    local c4:4;
+    if (cnt == 0) goto <noround>;
+    idx = cnt - 1;
+    half = one << idx;
+    mask = (one << cnt) - 1;
+    frac = old & mask;
+    c8 = (old >> idx) & 1;
+    if (frac > half) goto <inc1>;
+    if (frac < half) goto <round>;
+    if (mode == 0) goto <inc1>;
+    if (mode == 1) goto <tieeven>;
+    if (mode == 2) goto <tieround>;
+    # mode 3: negative ties toward zero (+1), positive truncates
+    if (old s< 0) goto <inc1>;
+    goto <round>;
+<tieeven>
+    if ((q & 1) != 0) goto <inc1>;
+    goto <round>;
+<tieround>
+    # away from zero: negative floor already away, positive rounds up
+    if (old s< 0) goto <round>;
+    goto <inc1>;
+<inc1>
+    inc8 = 1;
+<round>
+    rounded = q + inc8;
+    goto <saturate>;
+<noround>
+    rounded = q;
+    c8 = 0;
+<saturate>
+    if (rounded s> 0x7fffffff) goto <satpos>;
+    if (rounded s< -2147483648) goto <satneg>;
+    res32 = rounded:4;
+    goto <flags>;
+<satpos>
+    res32 = 0x7fffffff;
+    goto <flags>;
+<satneg>
+    res32 = 0x80000000;
+<flags>
+    n4 = (res32 >> 31) & 1;
+    c4 = c8:4;
+    if (res32 != 0) goto <zset>;
+    z4 = 1;
+<zset>
+    eregA = res32;
+    psr = (psr & 0xfffffff1) | (n4 << 3) | (z4 << 2) | (c4 << 1);
+}
 ###########################################################################################
 # (Q) Arithmetic shift left
 ###########################################################################################

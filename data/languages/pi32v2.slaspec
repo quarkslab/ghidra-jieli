@@ -29,6 +29,7 @@ define register offset=0x0160 size=4
         cres          # Register used to store any if...then...else condition result
         rep_count     # Repeat block counter
         rep_start     # Repeat start address
+        ldm_base_hit  # Scratch flag: ldm/stm base register was in list
     ];
 
 ##
@@ -48,6 +49,7 @@ define context contextreg
     counter = (7,10)
     sep = (11,11)
     bitset = (12,12)
+    baseid = (24,27)
 
     # Group preprocessing
     group = (13, 15)
@@ -117,7 +119,9 @@ define token instr(16)
 	# immediate fields
 	#
     imm0000 = (0,0)
+	imm0001 = (0,1)
 	imm0001s = (0,1) signed
+	bit0101 = (1,1)
 
 	imm0002 = (0,2)
     imm0002s = (0,2) signed
@@ -155,6 +159,8 @@ define token instr(16)
 	regCxle = (7,8)
 	regCxlo = (7,8)
 	regCxs  = (3,3)
+	regH3   = (7,9)
+	piop    = (10,15)
 
 	dregA = (1,3)
 	dregB = (5,7)
@@ -166,12 +172,23 @@ define token instr(16)
 define token instr2(16)
     imm1616 = (0,0)
     imm1617 = (0,1)
+    w1212 = (12,12)
+    w1011 = (10,11)
+    w0809 = (8,9)
+    w0407 = (4,7)
+    # Split single-bit fields used by the pair shift/rpi forms.
+    sh_n = (11,11)
+    sh_phi = (10,10)
+    sh_plo = (4,4)
+    off0207s = (2,7) signed
+    off0212s = (2,12) signed
     imm1618 = (0,2)
 	imm1619 = (0,3)
     imm1620 = (0,4)
     imm1621 = (0,5)
     imm1622 = (0,6)
     imm1623 = (0,7)
+    bfpair = (6,7)
     imm1624 = (0,8)
     imm1624s = (0, 8) signed # used for relative jumps encoded on 9 bits
     imm1625 = (0,9)
@@ -263,6 +280,9 @@ attach variables [ regCxle ]
 attach variables [ regCxlo ]
 	[ r1 r3 r5 r7 ];
 
+attach variables [ regH3 ]
+	[ r8 r9 r10 r11 r12 r13 r14 r15 ];
+
 # PSR bits
 @define V	"psr[0,1]"	# overflow
 @define C	"psr[1,1]"	# carry
@@ -349,6 +369,37 @@ notpackedimm12: res is imm1622 & imm2325 & imm2627=2
 notpackedimm12: res is imm1622 & imm2325 & imm2627=3
     [ res = (((0x80 | imm1622) << 8 ) >> imm2325)^0xffffffff; ]
     { imm:4 = 0xffffffff^res; export imm;}
+
+#
+# Follow-up 9: full 12-bit modified immediate expansion (pi32v2isa.codec.modimm)
+# raw < 0x400: byte xy repeated per selector bits 9..8
+#   sel 0: xy | xy*0x00010001 | xy*0x01000100 | xy*0x01010101
+# raw >= 0x400: rot = raw>>7, byte = 0x80|(raw&0x7f), ROR(byte, rot)
+#
+modimm32: imm1623 is imm2427 & imm1623
+{
+    raw:4 = (imm2427 << 8) | imm1623;
+    base:4 = raw & 0xff;
+    rot:4 = raw >> 7;
+    m:4 = 0;
+    if (raw < 0x400) goto <lin>;
+    base = 0x80 | (raw & 0x7f);
+    m = (base >> rot) | (base << (32 - rot));
+    goto <done>;
+<lin>
+    if (raw < 0x100) goto <done>;
+    if (raw < 0x200) goto <two>;
+    if (raw < 0x300) goto <blk>;
+    m = base * 0x01010101;
+    goto <done>;
+<two>
+    m = base * 0x00010001;
+    goto <done>;
+<blk>
+    m = base * 0x01000100;
+<done>
+    export m;
+}
 
 #
 # 9-bit jump immediate (pc-relative)
@@ -602,6 +653,7 @@ define pcodeop TODO;
 @include "pi32v2_ins_stack.sinc"
 @include "pi32v2_ins_move.sinc"
 @include "pi32v2_ins_arithops.sinc"
+@include "pi32v2_ins_float.sinc"
 @include "pi32v2_ins_para_arithops.sinc"
 @include "pi32v2_ins_logicops.sinc"
 @include "pi32v2_ins_shiftrot.sinc"
