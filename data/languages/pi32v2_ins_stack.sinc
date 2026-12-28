@@ -57,16 +57,45 @@ popmapsreg: sr4 is counter=4 & sr4 {popreg(sr4);}
 popmapsreg: psr is counter=5 & psr {popreg(psr);}
 popmapsreg: cnum is counter=6 & cnum {popreg(cnum);}
 popmapsreg: sr7 is counter=7 & sr7 {popreg(sr7);}
+popmapsreg: sr8 is counter=8 & sr8 {popreg(sr8);}
+popmapsreg: sr9 is counter=9 & sr9 {popreg(sr9);}
+popmapsreg: sr10 is counter=10 & sr10 {popreg(sr10);}
+popmapsreg: icfg is counter=11 & icfg {popreg(icfg);}
+popmapsreg: usp is counter=12 & usp {popreg(usp);}
+popmapsreg: ssp is counter=13 & ssp {popreg(ssp);}
+popmapsreg: sp is counter=14 & sp {popreg(sp);}
+popmapsreg: pc is counter=15 & pc {popreg(pc); return [pc];}
+
+# Push special registers based on counter
+pshmapsreg: reti is counter=0 & reti {pushreg(reti);}
+pshmapsreg: rete is counter=1 & rete {pushreg(rete);}
+pshmapsreg: retx is counter=2 & retx {pushreg(retx);}
+pshmapsreg: rets is counter=3 & rets {pushreg(rets);}
+pshmapsreg: sr4 is counter=4 & sr4 {pushreg(sr4);}
+pshmapsreg: psr is counter=5 & psr {pushreg(psr);}
+pshmapsreg: cnum is counter=6 & cnum {pushreg(cnum);}
+pshmapsreg: sr7 is counter=7 & sr7 {pushreg(sr7);}
+pshmapsreg: sr8 is counter=8 & sr8 {pushreg(sr8);}
+pshmapsreg: sr9 is counter=9 & sr9 {pushreg(sr9);}
+pshmapsreg: sr10 is counter=10 & sr10 {pushreg(sr10);}
+pshmapsreg: icfg is counter=11 & icfg {pushreg(icfg);}
+pshmapsreg: usp is counter=12 & usp {pushreg(usp);}
+pshmapsreg: ssp is counter=13 & ssp {pushreg(ssp);}
+pshmapsreg: sp is counter=14 & sp {pushreg(sp);}
+pshmapsreg: pc is counter=15 & pc {pushreg(pc);}
 
 # Bit ops
 next: is epsilon [counter=counter+1;]{}
 prev: is epsilon [counter=counter-1;]{}
 mregread: is imm1631 [bitset=(imm1631 & (1 << counter))>>counter;]{}
-msregread: is imm0003 [bitset=(imm0003 & (1 << counter))>>counter;]{}
+msregread6: is imm0005 [bitset=(imm0005 & (1 << counter))>>counter;]{}
+msregread16: is imm1631 [bitset=(imm1631 & (1 << counter))>>counter;]{}
 pshmreg: pshmapreg is pshmapreg & bitset=1 [sep=1;]{}
 pshmreg: is bitset=0 {}
 popmreg: popmapreg is popmapreg & bitset=1 [sep=1;]{}
 popmreg: is bitset=0 {}
+pshmsreg: pshmapsreg is pshmapsreg & bitset=1 [sep=1;]{}
+pshmsreg: is bitset=0 {}
 popmsreg: popmapsreg is popmapsreg & bitset=1 [sep=1;]{}
 popmsreg: is bitset=0 {}
 msep: "," is  sep=1 & bitset=1 {}
@@ -85,13 +114,31 @@ popmapregs: popmapregs^popmreg^msep is counter<15 & mregread & msep & popmreg & 
 popmapregs: popmreg is counter=15 & mregread & popmreg {}
 popmap: popmapregs is popmapregs [bitset=0; counter=0; sep=0;] {}
 
-# Recursively generate our pop special registers
-popmapsregs: popmapsregs^popmsreg^msep is counter<3 & msregread & msep & popmsreg & next & popmapsregs
-    { build popmsreg; build popmapsregs; }
-popmapsregs: popmsreg^msep is counter=3 & msep & msregread & popmsreg {}
-popsrmap: popmapsregs is popmapsregs [bitset=0; counter=0; sep=0;]{}
+# Recursively generate 16-bit push/pop.srl special registers (reti..psr, 6 mask bits)
+pshsr6regs: msep^pshmsreg^pshsr6regs is counter>0 & msregread6 & msep & pshmsreg & prev & pshsr6regs
+    { build pshmsreg; build pshsr6regs; }
+pshsr6regs: msep^pshmsreg is counter=0 & msregread6 & msep & pshmsreg
+    { build pshmsreg; }
+pshsr6map: pshsr6regs is pshsr6regs [bitset=0; counter=5; sep=0;]{}
 
-#######################################
+popsr6regs: msep^popmsreg^popsr6regs is counter>0 & msregread6 & msep & popmsreg & prev & popsr6regs
+    { build popmsreg; build popsr6regs; }
+popsr6regs: msep^popmsreg is counter=0 & msregread6 & msep & popmsreg
+    { build popmsreg; }
+popsr6map: popsr6regs is popsr6regs [bitset=0; counter=5; sep=0;]{}
+
+pshsr16regs: msep^pshmsreg^pshsr16regs is counter>0 & msregread16 & msep & pshmsreg & prev & pshsr16regs
+    { build pshmsreg; build pshsr16regs; }
+pshsr16regs: msep^pshmsreg is counter=0 & msregread16 & msep & pshmsreg
+    { build pshmsreg; }
+pshsr16map: pshsr16regs is pshsr16regs [bitset=0; counter=15; sep=0;]{}
+
+popsr16regs: msep^popmsreg^popsr16regs is counter>0 & msregread16 & msep & popmsreg & prev & popsr16regs
+    { build popmsreg; build popsr16regs; }
+popsr16regs: msep^popmsreg is counter=0 & msregread16 & msep & popmsreg
+    { build popmsreg; }
+popsr16map: popsr16regs is popsr16regs [bitset=0; counter=15; sep=0;]{}
+
 # Registers boundary to register list
 #######################################
 
@@ -251,10 +298,21 @@ poppcregs: {pc,popreglist4} is popreglist4 & pc & ins0003
 # {sregs...} = [sp++]
 # => pop {sregs...}
 #
-:pop {popsrmap} is group=0 & ins0412=0x048 ... & popsrmap
+:pop {popsr6map} is group=0 & ins0612=0x12 ... & popsr6map
 {
     mult_addr = sp;
-    build popsrmap;
+    build popsr6map;
+    sp = mult_addr;
+}
+
+#
+# [--sp] = {sregs...}
+# => push {sregs...}
+#
+:push {pshsr6map} is group=0 & ins0612=0x13 ... & pshsr6map
+{
+    mult_addr = sp;
+    build pshsr6map;
     sp = mult_addr;
 }
 
@@ -323,6 +381,74 @@ poppcregs: {pc,popreglist4} is popreglist4 & pc & ins0003
     mult_addr = sp;
     pushreg(rets);
     build pshmap;
+    sp = mult_addr;
+}
+
+#
+# {rets, reg, ...} = [sp++]
+# => pop {rets, reg, ...}
+#
+:pop {rets, popmap} is group=7 & ins0011=0x8D1 & rets ; popmap
+{
+    mult_addr = sp;
+    build popmap;
+    popreg(rets);
+    sp = mult_addr;
+}
+
+#
+# [--sp] = {reg, ...} (c)
+# => push {reg, ...} (c)
+#
+:pushc {pshmap} is group=7 & ins0011=0x8DC ; pshmap
+{
+    mult_addr = sp;
+    build pshmap;
+    sp = mult_addr;
+}
+
+#
+# [--sp] = {rets, reg, ...} (c)
+# => push {rets, reg, ...} (c)
+#
+:pushc {rets, pshmap} is group=7 & ins0011=0x8DD & rets ; pshmap
+{
+    mult_addr = sp;
+    pushreg(rets);
+    build pshmap;
+    sp = mult_addr;
+}
+
+#
+# {sregs...} = [sp++]
+# => pop {sregs...} (special-register mask form)
+#
+:pop {popsr16map} is group=7 & ins0011=0x950 ; popsr16map
+{
+    mult_addr = sp;
+    build popsr16map;
+    sp = mult_addr;
+}
+
+#
+# [--sp] = {sregs...}
+# => push {sregs...} (special-register mask form)
+#
+:push {pshsr16map} is group=7 & ins0011=0x958 ; pshsr16map
+{
+    mult_addr = sp;
+    build pshsr16map;
+    sp = mult_addr;
+}
+
+#
+# [--sp] = {sregs...} (c)
+# => push {sregs...} (c)
+#
+:pushc {pshsr16map} is group=7 & ins0011=0x95C ; pshsr16map
+{
+    mult_addr = sp;
+    build pshsr16map;
     sp = mult_addr;
 }
 
@@ -475,4 +601,23 @@ poppcregs: {pc,popreglist4} is popreglist4 & pc & ins0003
 {
     addr:4 = sp + imm1627;
     eregA = *:1 addr;
+}
+#
+# ld.w.sp with p=1 (offset 128..252): {r} = [sp + ((p<<5|o)<<2)]
+#
+:lw regA, [sp+imm6] is group=1 & ins0407=2 & regA & imm0812 & sp
+[ imm6 = (imm0812 + 32) * 4; ]
+{
+    addr:4 = sp + imm6;
+    regA = *:4 addr;
+}
+
+#
+# st.w.sp with p=1 (offset 128..252): [sp + ((p<<5|o)<<2)] = {r}
+#
+:sw regA, [sp+imm6] is group=1 & ins0407=0xa & regA & imm0812 & sp
+[ imm6 = (imm0812 + 32) * 4; ]
+{
+    addr:4 = sp + imm6;
+    *:4 addr = regA;
 }

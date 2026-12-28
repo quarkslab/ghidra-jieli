@@ -1,0 +1,303 @@
+###########################################################################################
+# Floating point instructions (group 7, ins0011 = 0x53f)
+#
+# Encoding (pi32v2):
+#   w1 = 1110 0101 0011 1111 (0xe53f)  regular
+#   w1 = 1111 0101 0011 1111 (0xf53f)  parallel variant (bit12 set => parainst delay slot)
+#   w2 = rrrr tttt ssss LLLL  for .rrr operations (L selects operation)
+#   w2 = rrrr ssss mmmmmmmm  for .rr conversions (low byte selects operation)
+#
+# Notes:
+#   - Pcode models the arithmetic/rounding semantics for decompilation.
+#   - PSR flag updates by fcmp/fmin/fmax are not modelled (existing language rules
+#     do not model psr writes either); fcmp therefore emits a flag-side-effect
+#     helper pcodeop.
+#   - ftof.trunc is approximated for |x| <= 2^31; ftou rules clamp negative and
+#     > 0xffffffff results; ftoi rules do not model hardware saturation.
+###########################################################################################
+
+define pcodeop fcmp_flags;
+
+###########################################################################################
+# Binary .rrr operations
+###########################################################################################
+
+# r = s + t (f)
+:add.f eregA, eregB, eregC is group=7 & ins0011=0x53f ; eregA & eregB & eregC & imm1619=0
+{
+	local a:4 = eregB;
+	local b:4 = eregC;
+	eregA = a f+ b;
+}
+
+# r = s - t (f)
+:sub.f eregA, eregB, eregC is group=7 & ins0011=0x53f ; eregA & eregB & eregC & imm1619=1
+{
+	local a:4 = eregB;
+	local b:4 = eregC;
+	eregA = a f- b;
+}
+
+# r = s * t (f)
+:mul.f eregA, eregB, eregC is group=7 & ins0011=0x53f ; eregA & eregB & eregC & imm1619=2
+{
+	local a:4 = eregB;
+	local b:4 = eregC;
+	eregA = a f* b;
+}
+
+# r = s / t (f)
+:div.f eregA, eregB, eregC is group=7 & ins0011=0x53f ; eregA & eregB & eregC & imm1619=3
+{
+	local a:4 = eregB;
+	local b:4 = eregC;
+	eregA = a f/ b;
+}
+
+# fcmp r, s
+:fcmp eregB, eregC is group=7 & ins0011=0x53f ; eregB & eregC & imm1619=4
+{
+	fcmp_flags(eregB, eregC);
+}
+
+# r = fmin(s, t)
+:fmin eregA, eregB, eregC is group=7 & ins0011=0x53f ; eregA & eregB & eregC & imm1619=5
+{
+	local a:4 = eregB;
+	local b:4 = eregC;
+	local both_zero:1;
+	local zero_sign:4;
+	if (nan(a)) goto <res_b>;
+	if (nan(b)) goto <res_a>;
+	if (a f< b) goto <res_a>;
+	if (b f< a) goto <res_b>;
+	both_zero = ((a | b) & 0x7fffffff) == 0;
+	if (both_zero == 0) goto <res_a>;
+	zero_sign = (a | b) & 0x80000000;
+	if (zero_sign != 0) goto <res_negzero>;
+	eregA = 0;
+	goto <done>;
+<res_a>
+	eregA = a;
+	goto <done>;
+<res_b>
+	eregA = b;
+	goto <done>;
+<res_negzero>
+	eregA = 0x80000000;
+<done>
+}
+
+# r = fmax(s, t)
+:fmax eregA, eregB, eregC is group=7 & ins0011=0x53f ; eregA & eregB & eregC & imm1619=6
+{
+	local a:4 = eregB;
+	local b:4 = eregC;
+	local both_zero:1;
+	local both_neg:1;
+	if (nan(a)) goto <res_b>;
+	if (nan(b)) goto <res_a>;
+	if (a f> b) goto <res_a>;
+	if (b f> a) goto <res_b>;
+	both_zero = ((a | b) & 0x7fffffff) == 0;
+	if (both_zero == 0) goto <res_a>;
+	both_neg = ((a & b) & 0x80000000) != 0;
+	if (both_neg) goto <res_negzero>;
+	eregA = 0;
+	goto <done>;
+<res_a>
+	eregA = a;
+	goto <done>;
+<res_b>
+	eregA = b;
+	goto <done>;
+<res_negzero>
+	eregA = 0x80000000;
+<done>
+}
+
+# r += s * t (f), product rounded before accumulate
+:madd.f eregA, eregB, eregC is group=7 & ins0011=0x53f ; eregA & eregB & eregC & imm1619=7
+{
+	local acc:4 = eregA;
+	local prod:4 = eregB f* eregC;
+	eregA = acc f+ prod;
+}
+
+# r -= s * t (f), product rounded before accumulate
+:msub.f eregA, eregB, eregC is group=7 & ins0011=0x53f ; eregA & eregB & eregC & imm1619=8
+{
+	local acc:4 = eregA;
+	local prod:4 = eregB f* eregC;
+	eregA = acc f- prod;
+}
+
+###########################################################################################
+# .rr conversions / rounding
+###########################################################################################
+
+# r = ftoi(s) (even)
+:ftoi.even eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x0f
+{
+	local d:8 = float2float(eregC);
+	local r:8 = round(d);
+	local i:8 = trunc(r);
+	eregA = i:4;
+}
+
+# r = ftoi(s) (trunc)
+:ftoi.trunc eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x1f
+{
+	local d:8 = float2float(eregC);
+	local i:8 = trunc(d);
+	eregA = i:4;
+}
+
+# r = ftoi(s) (ceil)
+:ftoi.ceil eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x2f
+{
+	local d:8 = float2float(eregC);
+	local r:8 = ceil(d);
+	local i:8 = trunc(r);
+	eregA = i:4;
+}
+
+# r = ftoi(s) (floor)
+:ftoi.floor eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x3f
+{
+	local d:8 = float2float(eregC);
+	local r:8 = floor(d);
+	local i:8 = trunc(r);
+	eregA = i:4;
+}
+
+# r = ftou(s) (even)
+:ftou.even eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x4f
+{
+	local d:8 = float2float(eregC);
+	local r:8 = round(d);
+	local i:8 = trunc(r);
+	if (i s< 0) goto <zero>;
+	if (i > 0xffffffff:8) goto <max>;
+	eregA = i:4;
+	goto <done>;
+<zero>
+	eregA = 0;
+	goto <done>;
+<max>
+	eregA = 0xffffffff;
+<done>
+}
+
+# r = ftou(s) (trunc)
+:ftou.trunc eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x5f
+{
+	local d:8 = float2float(eregC);
+	local i:8 = trunc(d);
+	if (i s< 0) goto <zero>;
+	if (i > 0xffffffff:8) goto <max>;
+	eregA = i:4;
+	goto <done>;
+<zero>
+	eregA = 0;
+	goto <done>;
+<max>
+	eregA = 0xffffffff;
+<done>
+}
+
+# r = ftou(s) (ceil)
+:ftou.ceil eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x6f
+{
+	local d:8 = float2float(eregC);
+	local r:8 = ceil(d);
+	local i:8 = trunc(r);
+	if (i s< 0) goto <zero>;
+	if (i > 0xffffffff:8) goto <max>;
+	eregA = i:4;
+	goto <done>;
+<zero>
+	eregA = 0;
+	goto <done>;
+<max>
+	eregA = 0xffffffff;
+<done>
+}
+
+# r = ftou(s) (floor)
+:ftou.floor eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x7f
+{
+	local d:8 = float2float(eregC);
+	local r:8 = floor(d);
+	local i:8 = trunc(r);
+	if (i s< 0) goto <zero>;
+	if (i > 0xffffffff:8) goto <max>;
+	eregA = i:4;
+	goto <done>;
+<zero>
+	eregA = 0;
+	goto <done>;
+<max>
+	eregA = 0xffffffff;
+<done>
+}
+
+# r = itof(s)
+:itof eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x8f
+{
+	local f:4 = int2float(eregC);
+	eregA = f;
+}
+
+# r = utof(s)
+:utof eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0x9f
+{
+	local u:8 = zext(eregC);
+	local f:4 = int2float(u);
+	eregA = f;
+}
+
+# r.l = ftof(s)  (float32 to half in low 16 bits of r)
+:ftof.half eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0xaf
+{
+	local h:2 = float2float(eregC);
+	local u:4 = zext(h);
+	eregA = (eregA & 0xffff0000) | u;
+}
+
+# r = ftof(s.l)  (half in low 16 bits of s to float32)
+:ftof.full eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0xbf
+{
+	local h:2 = eregC:2;
+	local f:4 = float2float(h);
+	eregA = f;
+}
+
+# r = ftof(s) (even)
+:ftof.even eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0xcf
+{
+	local f:4 = round(eregC);
+	eregA = f;
+}
+
+# r = ftof(s) (trunc), approximated for int32 range
+:ftof.trunc eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0xdf
+{
+	local i:4 = trunc(eregC);
+	local f:4 = int2float(i);
+	eregA = f;
+}
+
+# r = ftof(s) (ceil)
+:ftof.ceil eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0xef
+{
+	local f:4 = ceil(eregC);
+	eregA = f;
+}
+
+# r = ftof(s) (floor)
+:ftof.floor eregA, eregC is group=7 & ins0011=0x53f ; eregA & eregC & imm1623=0xff
+{
+	local f:4 = floor(eregC);
+	eregA = f;
+}

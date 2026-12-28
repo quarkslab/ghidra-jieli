@@ -6,96 +6,223 @@
 
 
 #########################################################
-# Registers list helpers
+# Register list helpers (ldm/stm group 7, ins0411=0xB0..0xB7)
 #########################################################
 
-macro putreg(reg) { mult_addr = mult_addr - 4; *mult_addr = reg; }
-macro getreg(reg) { reg = *mult_addr; mult_addr = mult_addr + 4;}
+# Post-increment forms: ascending register order, address grows upward.
+macro getreg_post(reg) { reg = *:4 mult_addr; mult_addr = mult_addr + 4; }
+macro putreg_post(reg) { *:4 mult_addr = reg; mult_addr = mult_addr + 4; }
 
-# Read register from memory
-ReadReg: r0 is counter=0 & r0 { getreg(r0); }
-ReadReg: r1 is counter=1 & r1 {getreg(r1);}
-ReadReg: r2 is counter=2 & r2 {getreg(r2);}
-ReadReg: r3 is counter=3 & r3 {getreg(r3);}
-ReadReg: r4 is counter=4 & r4 {getreg(r4);}
-ReadReg: r5 is counter=5 & r5 {getreg(r5);}
-ReadReg: r6 is counter=6 & r6 {getreg(r6);}
-ReadReg: r7 is counter=7 & r7 {getreg(r7);}
-ReadReg: r8 is counter=8 & r8 {getreg(r8);}
-ReadReg: r9 is counter=9 & r9 {getreg(r9);}
-ReadReg: r10 is counter=10 & r10 {getreg(r10);}
-ReadReg: r11 is counter=11 & r11 {getreg(r11);}
-ReadReg: r12 is counter=12 & r12 {getreg(r12);}
-ReadReg: r13 is counter=13 & r13 {getreg(r13);}
-ReadReg: r14 is counter=14 & r14 {getreg(r14);}
-ReadReg: r15 is counter=15 & r15 {getreg(r15);}
+# Pre-decrement forms: descending register order; the highest-numbered
+# selected register is at base-4, the lowest at base-4n.
+macro getreg_pre(reg) { mult_addr = mult_addr - 4; reg = *:4 mult_addr; }
+macro putreg_pre(reg) { mult_addr = mult_addr - 4; *:4 mult_addr = reg; }
 
-# Pop registers based on counter
-WriteReg: r0 is counter=0 & r0 {putreg(r0);}
-WriteReg: r1 is counter=1 & r1 {putreg(r1);}
-WriteReg: r2 is counter=2 & r2 {putreg(r2);}
-WriteReg: r3 is counter=3 & r3 {putreg(r3);}
-WriteReg: r4 is counter=4 & r4 {putreg(r4);}
-WriteReg: r5 is counter=5 & r5 {putreg(r5);}
-WriteReg: r6 is counter=6 & r6 {putreg(r6);}
-WriteReg: r7 is counter=7 & r7 {putreg(r7);}
-WriteReg: r8 is counter=8 & r8 {putreg(r8);}
-WriteReg: r9 is counter=9 & r9 {putreg(r9);}
-WriteReg: r10 is counter=10 & r10 {putreg(r10);}
-WriteReg: r11 is counter=11 & r11 {putreg(r11);}
-WriteReg: r12 is counter=12 & r12 {putreg(r12);}
-WriteReg: r13 is counter=13 & r13 {putreg(r13);}
-WriteReg: r14 is counter=14 & r14 {putreg(r14);}
-WriteReg: r15 is counter=15 & r15 {putreg(r15);}
+# Load register based on counter
+ReadReg: r0 is counter=0 & r0 & baseid!=0 { getreg_post(r0); }
+ReadReg: r0 is counter=0 & r0 & baseid=0 { getreg_post(r0); ldm_base_hit = 1; }
+ReadReg: r1 is counter=1 & r1 & baseid!=1 { getreg_post(r1); }
+ReadReg: r1 is counter=1 & r1 & baseid=1 { getreg_post(r1); ldm_base_hit = 1; }
+ReadReg: r2 is counter=2 & r2 & baseid!=2 { getreg_post(r2); }
+ReadReg: r2 is counter=2 & r2 & baseid=2 { getreg_post(r2); ldm_base_hit = 1; }
+ReadReg: r3 is counter=3 & r3 & baseid!=3 { getreg_post(r3); }
+ReadReg: r3 is counter=3 & r3 & baseid=3 { getreg_post(r3); ldm_base_hit = 1; }
+ReadReg: r4 is counter=4 & r4 & baseid!=4 { getreg_post(r4); }
+ReadReg: r4 is counter=4 & r4 & baseid=4 { getreg_post(r4); ldm_base_hit = 1; }
+ReadReg: r5 is counter=5 & r5 & baseid!=5 { getreg_post(r5); }
+ReadReg: r5 is counter=5 & r5 & baseid=5 { getreg_post(r5); ldm_base_hit = 1; }
+ReadReg: r6 is counter=6 & r6 & baseid!=6 { getreg_post(r6); }
+ReadReg: r6 is counter=6 & r6 & baseid=6 { getreg_post(r6); ldm_base_hit = 1; }
+ReadReg: r7 is counter=7 & r7 & baseid!=7 { getreg_post(r7); }
+ReadReg: r7 is counter=7 & r7 & baseid=7 { getreg_post(r7); ldm_base_hit = 1; }
+ReadReg: r8 is counter=8 & r8 & baseid!=8 { getreg_post(r8); }
+ReadReg: r8 is counter=8 & r8 & baseid=8 { getreg_post(r8); ldm_base_hit = 1; }
+ReadReg: r9 is counter=9 & r9 & baseid!=9 { getreg_post(r9); }
+ReadReg: r9 is counter=9 & r9 & baseid=9 { getreg_post(r9); ldm_base_hit = 1; }
+ReadReg: r10 is counter=10 & r10 & baseid!=10 { getreg_post(r10); }
+ReadReg: r10 is counter=10 & r10 & baseid=10 { getreg_post(r10); ldm_base_hit = 1; }
+ReadReg: r11 is counter=11 & r11 & baseid!=11 { getreg_post(r11); }
+ReadReg: r11 is counter=11 & r11 & baseid=11 { getreg_post(r11); ldm_base_hit = 1; }
+ReadReg: r12 is counter=12 & r12 & baseid!=12 { getreg_post(r12); }
+ReadReg: r12 is counter=12 & r12 & baseid=12 { getreg_post(r12); ldm_base_hit = 1; }
+ReadReg: r13 is counter=13 & r13 & baseid!=13 { getreg_post(r13); }
+ReadReg: r13 is counter=13 & r13 & baseid=13 { getreg_post(r13); ldm_base_hit = 1; }
+ReadReg: r14 is counter=14 & r14 & baseid!=14 { getreg_post(r14); }
+ReadReg: r14 is counter=14 & r14 & baseid=14 { getreg_post(r14); ldm_base_hit = 1; }
+ReadReg: r15 is counter=15 & r15 & baseid!=15 { getreg_post(r15); }
+ReadReg: r15 is counter=15 & r15 & baseid=15 { getreg_post(r15); ldm_base_hit = 1; }
 
-# Bit ops
+# Store register based on counter (post)
+WriteRegPost: r0 is counter=0 & r0 { putreg_post(r0); }
+WriteRegPost: r1 is counter=1 & r1 { putreg_post(r1); }
+WriteRegPost: r2 is counter=2 & r2 { putreg_post(r2); }
+WriteRegPost: r3 is counter=3 & r3 { putreg_post(r3); }
+WriteRegPost: r4 is counter=4 & r4 { putreg_post(r4); }
+WriteRegPost: r5 is counter=5 & r5 { putreg_post(r5); }
+WriteRegPost: r6 is counter=6 & r6 { putreg_post(r6); }
+WriteRegPost: r7 is counter=7 & r7 { putreg_post(r7); }
+WriteRegPost: r8 is counter=8 & r8 { putreg_post(r8); }
+WriteRegPost: r9 is counter=9 & r9 { putreg_post(r9); }
+WriteRegPost: r10 is counter=10 & r10 { putreg_post(r10); }
+WriteRegPost: r11 is counter=11 & r11 { putreg_post(r11); }
+WriteRegPost: r12 is counter=12 & r12 { putreg_post(r12); }
+WriteRegPost: r13 is counter=13 & r13 { putreg_post(r13); }
+WriteRegPost: r14 is counter=14 & r14 { putreg_post(r14); }
+WriteRegPost: r15 is counter=15 & r15 { putreg_post(r15); }
+
+# Load register based on counter (pre)
+ReadRegPre: r0 is counter=0 & r0 & baseid!=0 { getreg_pre(r0); }
+ReadRegPre: r0 is counter=0 & r0 & baseid=0 { getreg_pre(r0); ldm_base_hit = 1; }
+ReadRegPre: r1 is counter=1 & r1 & baseid!=1 { getreg_pre(r1); }
+ReadRegPre: r1 is counter=1 & r1 & baseid=1 { getreg_pre(r1); ldm_base_hit = 1; }
+ReadRegPre: r2 is counter=2 & r2 & baseid!=2 { getreg_pre(r2); }
+ReadRegPre: r2 is counter=2 & r2 & baseid=2 { getreg_pre(r2); ldm_base_hit = 1; }
+ReadRegPre: r3 is counter=3 & r3 & baseid!=3 { getreg_pre(r3); }
+ReadRegPre: r3 is counter=3 & r3 & baseid=3 { getreg_pre(r3); ldm_base_hit = 1; }
+ReadRegPre: r4 is counter=4 & r4 & baseid!=4 { getreg_pre(r4); }
+ReadRegPre: r4 is counter=4 & r4 & baseid=4 { getreg_pre(r4); ldm_base_hit = 1; }
+ReadRegPre: r5 is counter=5 & r5 & baseid!=5 { getreg_pre(r5); }
+ReadRegPre: r5 is counter=5 & r5 & baseid=5 { getreg_pre(r5); ldm_base_hit = 1; }
+ReadRegPre: r6 is counter=6 & r6 & baseid!=6 { getreg_pre(r6); }
+ReadRegPre: r6 is counter=6 & r6 & baseid=6 { getreg_pre(r6); ldm_base_hit = 1; }
+ReadRegPre: r7 is counter=7 & r7 & baseid!=7 { getreg_pre(r7); }
+ReadRegPre: r7 is counter=7 & r7 & baseid=7 { getreg_pre(r7); ldm_base_hit = 1; }
+ReadRegPre: r8 is counter=8 & r8 & baseid!=8 { getreg_pre(r8); }
+ReadRegPre: r8 is counter=8 & r8 & baseid=8 { getreg_pre(r8); ldm_base_hit = 1; }
+ReadRegPre: r9 is counter=9 & r9 & baseid!=9 { getreg_pre(r9); }
+ReadRegPre: r9 is counter=9 & r9 & baseid=9 { getreg_pre(r9); ldm_base_hit = 1; }
+ReadRegPre: r10 is counter=10 & r10 & baseid!=10 { getreg_pre(r10); }
+ReadRegPre: r10 is counter=10 & r10 & baseid=10 { getreg_pre(r10); ldm_base_hit = 1; }
+ReadRegPre: r11 is counter=11 & r11 & baseid!=11 { getreg_pre(r11); }
+ReadRegPre: r11 is counter=11 & r11 & baseid=11 { getreg_pre(r11); ldm_base_hit = 1; }
+ReadRegPre: r12 is counter=12 & r12 & baseid!=12 { getreg_pre(r12); }
+ReadRegPre: r12 is counter=12 & r12 & baseid=12 { getreg_pre(r12); ldm_base_hit = 1; }
+ReadRegPre: r13 is counter=13 & r13 & baseid!=13 { getreg_pre(r13); }
+ReadRegPre: r13 is counter=13 & r13 & baseid=13 { getreg_pre(r13); ldm_base_hit = 1; }
+ReadRegPre: r14 is counter=14 & r14 & baseid!=14 { getreg_pre(r14); }
+ReadRegPre: r14 is counter=14 & r14 & baseid=14 { getreg_pre(r14); ldm_base_hit = 1; }
+ReadRegPre: r15 is counter=15 & r15 & baseid!=15 { getreg_pre(r15); }
+ReadRegPre: r15 is counter=15 & r15 & baseid=15 { getreg_pre(r15); ldm_base_hit = 1; }
+
+# Store register based on counter (pre)
+WriteRegPre: r0 is counter=0 & r0 { putreg_pre(r0); }
+WriteRegPre: r1 is counter=1 & r1 { putreg_pre(r1); }
+WriteRegPre: r2 is counter=2 & r2 { putreg_pre(r2); }
+WriteRegPre: r3 is counter=3 & r3 { putreg_pre(r3); }
+WriteRegPre: r4 is counter=4 & r4 { putreg_pre(r4); }
+WriteRegPre: r5 is counter=5 & r5 { putreg_pre(r5); }
+WriteRegPre: r6 is counter=6 & r6 { putreg_pre(r6); }
+WriteRegPre: r7 is counter=7 & r7 { putreg_pre(r7); }
+WriteRegPre: r8 is counter=8 & r8 { putreg_pre(r8); }
+WriteRegPre: r9 is counter=9 & r9 { putreg_pre(r9); }
+WriteRegPre: r10 is counter=10 & r10 { putreg_pre(r10); }
+WriteRegPre: r11 is counter=11 & r11 { putreg_pre(r11); }
+WriteRegPre: r12 is counter=12 & r12 { putreg_pre(r12); }
+WriteRegPre: r13 is counter=13 & r13 { putreg_pre(r13); }
+WriteRegPre: r14 is counter=14 & r14 { putreg_pre(r14); }
+WriteRegPre: r15 is counter=15 & r15 { putreg_pre(r15); }
+
+# Bit ops shared by all masks
 NextReg: is epsilon [counter=counter+1;]{}
-#PrevReg: is epsilon [counter=counter-1;]{}
 RegInMap: is imm1631 [bitset=(imm1631 & (1 << counter))>>counter;]{}
-WriteCurrentReg: WriteReg is WriteReg & bitset=1 [sep=1;]{}
-WriteCurrentReg: is bitset=0 {}
-ReadCurrentReg: ReadReg is ReadReg & bitset=1 [sep=1;]{}
-ReadCurrentReg: is bitset=0 {}
-RegSep: "," is  sep=1 & bitset=1 {}
+RegSep: "," is sep=1 & bitset=1 {}
 RegSep: "" is sep=0 | bitset=0 {}
 
-# Recursively generate our write registers
-WriteRegsMap: WriteRegsMap^WriteCurrentReg^RegSep is counter<15 & RegInMap & RegSep & WriteCurrentReg & NextReg & WriteRegsMap
-    { build WriteRegsMap; build WriteCurrentReg; }
-WriteRegsMap: WriteCurrentReg is counter=15 & RegInMap & WriteCurrentReg {}
-WriteRegs: WriteRegsMap is WriteRegsMap [bitset=0; counter=0; sep=0;] {}
+# Display is descending ({r7,r3}); post forms build p-code ascending so the
+# lowest-numbered register uses the lowest address.
+WriteCurrentPost: WriteRegPost is WriteRegPost & bitset=1 [sep=1;]{}
+WriteCurrentPost: is bitset=0 {}
+ReadCurrentPost: ReadReg is ReadReg & bitset=1 [sep=1;]{}
+ReadCurrentPost: is bitset=0 {}
 
+WritePostMap: WritePostMap^WriteCurrentPost^RegSep is counter<15 & RegInMap & RegSep & WriteCurrentPost & NextReg & WritePostMap
+    { build WriteCurrentPost; build WritePostMap; }
+WritePostMap: WriteCurrentPost^RegSep is counter=15 & RegInMap & WriteCurrentPost & RegSep {}
+WritePostRegs: WritePostMap is WritePostMap [bitset=0; counter=0; sep=0;] {}
 
-# Recursively generate our read registers
-ReadRegsMap: ReadRegsMap^ReadCurrentReg^RegSep is counter<15 & RegInMap & RegSep & ReadCurrentReg & NextReg & ReadRegsMap
-    { build ReadRegsMap; build ReadCurrentReg; }
-ReadRegsMap: ReadCurrentReg is counter=15 & RegInMap & ReadCurrentReg {}
-ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
+ReadPostMap: ReadPostMap^ReadCurrentPost^RegSep is counter<15 & RegInMap & RegSep & ReadCurrentPost & NextReg & ReadPostMap
+    { build ReadCurrentPost; build ReadPostMap; }
+ReadPostMap: ReadCurrentPost^RegSep is counter=15 & RegInMap & ReadCurrentPost & RegSep {}
+ReadPostRegs: ReadPostMap is ReadPostMap [bitset=0; counter=0; sep=0;] {}
+
+# Pre forms build p-code descending so predecrement places the
+# highest-numbered register at base-4 and the lowest at base-4n.
+WriteCurrentPre: WriteRegPre is WriteRegPre & bitset=1 [sep=1;]{}
+WriteCurrentPre: is bitset=0 {}
+ReadCurrentPre: ReadRegPre is ReadRegPre & bitset=1 [sep=1;]{}
+ReadCurrentPre: is bitset=0 {}
+
+WritePreMap: WritePreMap^WriteCurrentPre^RegSep is counter<15 & RegInMap & RegSep & WriteCurrentPre & NextReg & WritePreMap
+    { build WritePreMap; build WriteCurrentPre; }
+WritePreMap: WriteCurrentPre^RegSep is counter=15 & RegInMap & WriteCurrentPre & RegSep {}
+WritePreRegs: WritePreMap is WritePreMap [bitset=0; counter=0; sep=0;] {}
+
+ReadPreMap: ReadPreMap^ReadCurrentPre^RegSep is counter<15 & RegInMap & RegSep & ReadCurrentPre & NextReg & ReadPreMap
+    { build ReadPreMap; build ReadCurrentPre; }
+ReadPreMap: ReadCurrentPre^RegSep is counter=15 & RegInMap & ReadCurrentPre & RegSep {}
+ReadPreRegs: ReadPreMap is ReadPreMap [bitset=0; counter=0; sep=0;] {}
+
 
 ##############################################################
-# Write a series of registers into [reg]
+# Register-list loads/stores (ldm/stm, group=7 ins0411=0xB0..B7)
 ##############################################################
 
-# Write a series of registers starting at [reg]
-# sw {reg, reg, ...}, [reg]
-#
-:sw {WriteRegs}, [regA] is group=7 & ins0411=0xB2 & regA ; WriteRegs
-{
+# {regs} = [r+] : ldm.post1 (0xB0)
+:ldm {ReadPostRegs}, [regA+] is group=7 & ins0411=0xB0 & regA ; ReadPostRegs [ baseid = regA; ] {
     mult_addr = regA;
-    build WriteRegs;
+    build ReadPostRegs;
 }
 
-##############################################################
-# Read a series of registers into [reg]
-##############################################################
-
-# Write a series of registers starting at [reg]
-# sw {reg, reg, ...}, [reg]
-#
-:sw {ReadRegs}, [regA] is group=7 & ins0411=0xB0 & regA ; ReadRegs
-{
+# {regs} = [r++] : ldm.post2 (0xB1); base advances unless it is itself loaded.
+:ldm {ReadPostRegs}, [regA++] is group=7 & ins0411=0xB1 & regA ; ReadPostRegs [ baseid = regA; ] {
     mult_addr = regA;
-    build ReadRegs;
+    ldm_base_hit = 0;
+    build ReadPostRegs;
+    if (ldm_base_hit != 0) goto <base_loaded>;
+    regA = mult_addr;
+    <base_loaded>
+}
+
+# [r+] = {regs} : stm.post1 (0xB2)
+:stm {WritePostRegs}, [regA+] is group=7 & ins0411=0xB2 & regA ; WritePostRegs [ baseid = regA; ] {
+    mult_addr = regA;
+    build WritePostRegs;
+}
+
+# [r++] = {regs} : stm.post2 (0xB3); base advances even if it is listed.
+:stm {WritePostRegs}, [regA++] is group=7 & ins0411=0xB3 & regA ; WritePostRegs [ baseid = regA; ] {
+    mult_addr = regA;
+    build WritePostRegs;
+    regA = mult_addr;
+}
+
+# {regs} = [-r] : ldm.pre1 (0xB4)
+:ldm {ReadPreRegs}, [-regA] is group=7 & ins0411=0xB4 & regA ; ReadPreRegs [ baseid = regA; ] {
+    mult_addr = regA;
+    build ReadPreRegs;
+}
+
+# {regs} = [--r] : ldm.pre2 (0xB5); base lowers unless it is itself loaded.
+:ldm {ReadPreRegs}, [--regA] is group=7 & ins0411=0xB5 & regA ; ReadPreRegs [ baseid = regA; ] {
+    mult_addr = regA;
+    ldm_base_hit = 0;
+    build ReadPreRegs;
+    if (ldm_base_hit != 0) goto <base_loaded>;
+    regA = mult_addr;
+    <base_loaded>
+}
+
+# [-r] = {regs} : stm.pre1 (0xB6)
+:stm {WritePreRegs}, [-regA] is group=7 & ins0411=0xB6 & regA ; WritePreRegs [ baseid = regA; ] {
+    mult_addr = regA;
+    build WritePreRegs;
+}
+
+# [--r] = {regs} : stm.pre2 (0xB7); base lowers even if it is listed.
+:stm {WritePreRegs}, [--regA] is group=7 & ins0411=0xB7 & regA ; WritePreRegs [ baseid = regA; ] {
+    mult_addr = regA;
+    build WritePreRegs;
+    regA = mult_addr;
 }
 
 ###########################################################################################
@@ -106,10 +233,23 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
 # r1_r0 = *:8 [rB + imm24]
 # => ldw r1_r0, [rB + imm24]
 #
-:ldw edregA, [eregB + imm24] is group=7 & ins0411=0xc5 & imm0003 ; edregA & eregB & imm2427 & imm1819 & imm1617=0
-[ imm24 = (imm0003<<16) | (imm2427 << 8) | (imm1819 << 2); ]
+:ldw edregA, [eregB + imm24] is group=7 & ins0411=0xc5 & ins0303=0 & imm0002s ; edregA & eregB & imm2427 & imm1819 & imm1617=0
+[ imm24 = (imm0002s << 8) | (imm2427 << 4) | (imm1819 << 2); ]
 {
     local addr = eregB + imm24;
+    edregA = *:8 addr;
+}
+
+#
+# r1_r0 = *:8 [rB ++= imm10s]
+# Post-increment pair load: update base first, then load so an overlapping
+# destination pair keeps the loaded value instead of the updated address.
+#
+:ldw edregA, [eregB++=imm10s] is group=7 & ins0411=0xc5 & ins0303=1 & imm0002s ; edregA & eregB & imm2427 & imm1819 & imm1617=0
+[ imm10s = (imm0002s << 8) | (imm2427 << 4) | (imm1819 << 2); ]
+{
+    local addr = eregB;
+    eregB = eregB + imm10s;
     edregA = *:8 addr;
 }
 
@@ -280,13 +420,13 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
 }
 
 #
-# rA = h[rB+imm9] (u)
+# rA = h[rB+imm9*2] (u)  -- exact long-offset form (ld.hu.l)
 #
-:lh.z eregA, [eregB + imm9] is group=7 & ins0411=0xd5 & ins0203=0 & imm0000 ; eregA & imm2427 & eregB & imm1619
-[ imm9 = (imm0000 << 8) | (imm2427 << 4) | imm1619; ]
+:ld.hu.l eregA, [eregB + imm9s] is group=7 & ins0411=0xd5 & ins0203=0 & imm0000 & bit0101 ; eregA & imm2427 & eregB & imm1719
+[ imm9s = (((((imm0000 | (bit0101 << 1)) << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
 {
-    addr:4 = eregB + imm9;
-    eregA = zext(*:2 addr);
+	addr:4 = eregB + imm9s;
+	eregA = zext(*:2 addr);
 }
 
 ###########################################################################################
@@ -326,13 +466,13 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
 
 
 #
-# rA = h[rB+imm9] (s)
+# rA = h[rB+imm9*2] (s)  -- exact long-offset form (ld.hs.l)
 #
-:lh.s eregA, [eregB + imm9] is group=7 & ins0411=0xd5 & ins0203=1 & imm0000 ; eregA & imm2427 & eregB & imm1619
-[ imm9 = (imm0000 << 8) | (imm2427 << 4) | imm1619; ]
+:ld.hs.l eregA, [eregB + imm9s] is group=7 & ins0411=0xd5 & ins0203=1 & imm0000 & bit0101 ; eregA & imm2427 & eregB & imm1719 & imm1616=0
+[ imm9s = (((((imm0000 | (bit0101 << 1)) << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
 {
-    addr:4 = eregB + imm9;
-    eregA = sext(*:2 addr);
+	addr:4 = eregB + imm9s;
+	eregA = sext(*:2 addr);
 }
 
 
@@ -351,15 +491,12 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
     eregB = eregB + imm8;
 }
 
-# Load byte pointed by rB+imm8 into rA, and then increment rB by imm8.
-# rA = b[rB ++= imm8] (signed)
-#
-:lb.s eregA, [eregB+#imm8] is group=7 & ins0011=0xe54 ; eregA & eregB & imm1619 & imm2427
-[ imm8 = (imm2427 << 4) | imm1619; ]
+# rA = b[rB+imm9] (s), exact long-offset form (ld.bs.l)
+:ld.bs.l eregA, [eregB + imm9s] is group=7 & ins0411=0xe5 & ins0203=1 & imm0000 & bit0101=0 ; eregA & imm2427 & eregB & imm1619
+[ imm9s = (((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100; ]
 {
-    addr:4 = eregB + imm8;
+    addr:4 = eregB + imm9s;
     eregA = sext(*:1 addr);
-    eregB = eregB + imm8;
 }
 
 #
@@ -429,13 +566,12 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
 }
 
 #
-# rA = b[rB+imm16] (u)
-# => lb.z rA, [rB + imm16]
+# rA = b[rB+imm9] (u)  -- exact long-offset form (ld.bu.l)
 #
-:lb.z eregA, [eregB + imm16] is group=7 & ins0011=0xe50 ; eregA & eregB & imm1619 & imm2427
-[ imm16 = (imm2427 << 8) | imm1619; ]
+:ld.bu.l eregA, [eregB + imm9s] is group=7 & ins0411=0xe5 & ins0203=0 & imm0000 & bit0101=0 ; eregA & imm2427 & eregB & imm1619
+[ imm9s = (((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100; ]
 {
-	local addr:4 = eregB + imm16;
+	addr:4 = eregB + imm9s;
 	eregA = zext(*:1 addr);
 }
 
@@ -468,10 +604,22 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
 # => sdw r1_r0, [rB + imm10s]
 #
 :sdw edregA, [eregB + imm10s] is group=7 & ins0411=0xc5 & ins0303=0 & imm0002s ; edregA & eregB & imm2427 & imm1819 & imm1617=1
-[ imm10s = (imm0002s<<16) | (imm2427 << 4) | (imm1819 << 2); ]
+[ imm10s = (imm0002s<<8) | (imm2427 << 4) | (imm1819 << 2); ]
 {
     local addr = eregB + imm10s;
     *:8 addr = edregA;
+}
+
+#
+# *:8 [rB ++= imm10s] = r1_r0
+# Post-increment pair store: store to old base address, then update base.
+#
+:sdw edregA, [eregB++=imm10s] is group=7 & ins0411=0xc5 & ins0303=1 & imm0002s ; edregA & eregB & imm2427 & imm1819 & imm1617=1
+[ imm10s = (imm0002s << 8) | (imm2427 << 4) | (imm1819 << 2); ]
+{
+    local addr = eregB;
+    *:8 addr = edregA;
+    eregB = eregB + imm10s;
 }
 
 #
@@ -645,13 +793,24 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
 }
 
 #
-# h[rB+imm9s] = rAl
+# h[rB+imm9*2] = rA  -- exact long-offset form (st.h.l)
 #
-:sh eregA, [eregB + imm9s] is group=7 & ins0411=0xd5 & ins0203=0 & imm0002s ; eregA & imm2427 & eregB & imm1719 & imm1616=1
-[ imm9s = (imm0002s << 8) | (imm2427 << 4) | (imm1719 << 1); ]
+:st.h.l eregA, [eregB + imm9s] is group=7 & ins0411=0xd5 & ins0203=0 & imm0000 & bit0101 ; eregA & imm2427 & eregB & imm1719 & imm1616=1
+[ imm9s = (((((imm0000 | (bit0101 << 1)) << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
 {
-    addr:4 = eregB + imm9s;
-    *:2 addr = eregA:2;
+	addr:4 = eregB + imm9s;
+	*:2 addr = eregA:2;
+}
+
+#
+# h[rB+imm9*2] = rA.h  -- exact long-offset form (st.h.hi.l)
+#
+:st.h.hi.l eregA, [eregB + imm9s] is group=7 & ins0411=0xd5 & ins0203=1 & imm0000 & bit0101 ; eregA & imm2427 & eregB & imm1719 & imm1616=1
+[ imm9s = (((((imm0000 | (bit0101 << 1)) << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+	addr:4 = eregB + imm9s;
+	local hi:4 = eregA >> 16;
+	*:2 addr = hi:2;
 }
 
 #
@@ -707,14 +866,13 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
 }
 
 #
-# b[rB+simm8] = rA
-# => sb rA, [rB + simm5]
+# b[rB+imm9] = rA  -- exact long-offset form (st.b.l)
 #
-:sb eregAl, [eregB + imm8] is group=7 & ins0411=0xe5 & imm0003=2 ; eregAl & imm2427 & eregB & imm1619
-[ imm8 = imm1619 | (imm2427 << 4); ]
+:st.b.l eregA, [eregB + imm9s] is group=7 & ins0411=0xe5 & ins0203=0 & imm0000 & bit0101=1 ; eregA & imm2427 & eregB & imm1619
+[ imm9s = (((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100; ]
 {
-	local addr:4 = eregB + imm8;
-	*:1 addr = eregAl:1;
+	local addr:4 = eregB + imm9s;
+	*:1 addr = eregA:1;
 }
 
 #
@@ -742,8 +900,479 @@ ReadRegs: ReadRegsMap is ReadRegsMap [bitset=0; counter=0; sep=0;] {}
 # b[++rA=rB] = rC
 # => sb rC, [++rA = rB]
 #
-:sb eregC, [++eregB = eregA] is group=7 & ins0011=0xedc ; eregA & eregB & eregC & imm1619=1
+:sb eregA, [++eregB = eregC] is group=7 & ins0011=0xedc ; eregA & eregB & eregC & imm1619=1
 {
-    eregB = eregB + eregA;
-    *:1 eregB = eregC:1;
+    local src:4 = eregA;
+    local addr:4 = eregB + eregC;
+    *:1 addr = src:1;
+    eregB = addr;
+}
+
+###########################################################################################
+# Register-post-increment loads/stores with long (second-word) form: .pi.l
+# Encodings from pi32v2.toml:
+#   w1=0xEC5E ins0011=0xC5E  (64-bit pair)  w2 bit12 ignored by hardware
+#   w1=0xECDE ins0011=0xCDE  (32-bit word)
+#   w1=0xEDDE ins0011=0xDDE  (16-bit halfword)
+#   w1=0xEEDE ins0011=0xEDE  (8-bit byte)
+# Ordering follows hardware overlap notes:
+#   loads: old addr/inc captured, load old base, update base then write dest
+#          (dest==base keeps loaded value; dest==inc uses old inc)
+#   stores: source captured before base update (source==base stores old value)
+###########################################################################################
+
+# rA = *:4 [rB++=rC]
+:ld.w.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xcde ; eregA & eregB & eregC & imm1619=2
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:4 = *:4 addr;
+    eregB = addr + inc;
+    eregA = val;
+}
+
+# *:4 [rB++=rC] = rA
+:st.w.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xcde ; eregA & eregB & eregC & imm1619=3
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:4 = eregA;
+    *:4 addr = val;
+    eregB = addr + inc;
+}
+
+# rA = d[rB++=rC]
+:ld.d.pi.l edregA, [eregB++=eregC] is group=7 & ins0011=0xc5e ; edregA & eregB & eregC & imm1619=2
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:8 = *:8 addr;
+    eregB = addr + inc;
+    edregA = val;
+}
+
+# d[rB++=rC] = rA  (low word from even reg before base update, high word from odd reg after)
+:st.d.pi.l edregA, [eregB++=eregC] is group=7 & ins0011=0xc5e ; edregA & eregB & eregC & imm1619=3
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local lo:4 = edregA:4;
+    *:4 addr = lo;
+    eregB = addr + inc;
+    local shifted:8 = edregA >> 32;
+    local hi:4 = shifted:4;
+    local addr2:4 = addr + 4;
+    *:4 addr2 = hi;
+}
+
+# rA = h[rB++=rC] (zero-extended)
+:ld.hu.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xdde ; eregA & eregB & eregC & imm1619=0
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:2 = *:2 addr;
+    eregB = addr + inc;
+    eregA = zext(val);
+}
+
+# rA = h[rB++=rC] (sign-extended)
+:ld.hs.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xdde ; eregA & eregB & eregC & imm1619=2
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:2 = *:2 addr;
+    eregB = addr + inc;
+    eregA = sext(val);
+}
+
+# h[rB++=rC] = rA.lo
+:st.h.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xdde ; eregA & eregB & eregC & imm1619=1
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:4 = eregA;
+    *:2 addr = val:2;
+    eregB = addr + inc;
+}
+
+# h[rB++=rC] = rA.hi
+:st.h.hi.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xdde ; eregA & eregB & eregC & imm1619=3
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:4 = eregA;
+    local hi:4 = val >> 16;
+    *:2 addr = hi:2;
+    eregB = addr + inc;
+}
+
+# rA = b[rB++=rC] (zero-extended)
+:ld.bu.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xede ; eregA & eregB & eregC & imm1619=0
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:1 = *:1 addr;
+    eregB = addr + inc;
+    eregA = zext(val);
+}
+
+# rA = b[rB++=rC] (sign-extended)
+:ld.bs.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xede ; eregA & eregB & eregC & imm1619=2
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:1 = *:1 addr;
+    eregB = addr + inc;
+    eregA = sext(val);
+}
+
+# b[rB++=rC] = rA.lo
+:st.b.pi.l eregA, [eregB++=eregC] is group=7 & ins0011=0xede ; eregA & eregB & eregC & imm1619=1
+{
+    local addr:4 = eregB;
+    local inc:4 = eregC;
+    local val:4 = eregA;
+    *:1 addr = val:1;
+    eregB = addr + inc;
+}
+
+###########################################################################################
+# 16-bit register-indexed post-increment loads/stores (.pi family)
+#
+# piop = bits15..10:
+#   000010 ld.w.pi / st.w.pi
+#   000011 ld.hu.pi / st.h.pi
+#   000100 ld.bu.pi / st.b.pi
+# regH3 = bits9..7 (increment r8..r15), regBl = bits6..4 (base r0..r7),
+# ins0303 = bit3 (0 load / 1 store), regAl = bits2..0 (data r0..r7).
+###########################################################################################
+
+# rA = *:4 [rB++=rI]
+:lw regAl, [regBl++=regH3] is group=0 & piop=0b000010 & ins0303=0 & regAl & regBl & regH3
+{
+    local addr:4 = regBl;
+    local inc:4 = regH3;
+    local val:4 = *:4 addr;
+    regBl = addr + inc;
+    regAl = val;
+}
+
+# *:4 [rB++=rI] = rA
+:sw regAl, [regBl++=regH3] is group=0 & piop=0b000010 & ins0303=1 & regAl & regBl & regH3
+{
+    local addr:4 = regBl;
+    local inc:4 = regH3;
+    local val:4 = regAl;
+    *:4 addr = val;
+    regBl = addr + inc;
+}
+
+# rA = h[rB++=rI] (zero-extended)
+:lh.z regAl, [regBl++=regH3] is group=0 & piop=0b000011 & ins0303=0 & regAl & regBl & regH3
+{
+    local addr:4 = regBl;
+    local inc:4 = regH3;
+    local val:2 = *:2 addr;
+    regBl = addr + inc;
+    regAl = zext(val);
+}
+
+# h[rB++=rI] = rA.lo
+:sh regAl, [regBl++=regH3] is group=0 & piop=0b000011 & ins0303=1 & regAl & regBl & regH3
+{
+    local addr:4 = regBl;
+    local inc:4 = regH3;
+    local val:4 = regAl;
+    *:2 addr = val:2;
+    regBl = addr + inc;
+}
+
+# rA = b[rB++=rI] (zero-extended)
+:lb.z regAl, [regBl++=regH3] is group=0 & piop=0b000100 & ins0303=0 & regAl & regBl & regH3
+{
+    local addr:4 = regBl;
+    local inc:4 = regH3;
+    local val:1 = *:1 addr;
+    regBl = addr + inc;
+    regAl = zext(val);
+}
+
+# b[rB++=rI] = rA.lo
+:sb regAl, [regBl++=regH3] is group=0 & piop=0b000100 & ins0303=1 & regAl & regBl & regH3
+{
+    local addr:4 = regBl;
+    local inc:4 = regH3;
+    local val:4 = regAl;
+    *:1 addr = val:1;
+    regBl = addr + inc;
+}
+
+###########################################################################################
+# Long (second-word) pre-update / post-update-with-load (.pre / .pin.l) loads/stores
+#
+# Encodings from pi32v2.toml (word0 ; word1):
+#   ld.w.pre   : ins0411=0xCD & ins0303=0 ; eregA & eregB & imm2427 & imm1819 & imm1617=2
+#   st.w.pre   : ins0411=0xCD & ins0303=0 ; eregA & eregB & imm2427 & imm1819 & imm1617=3
+#   ld.w.pin.l : ins0411=0xCD & ins0303=1 ; eregA & eregB & imm2427 & imm1819 & imm1617=0
+#   st.w.pin.l : ins0411=0xCD & ins0303=1 ; eregA & eregB & imm2427 & imm1819 & imm1617=1
+#   half pre is ins0411=0xD5, ins0203=2 (hu) / 3 (hs, st.h.hi)
+#   half pin.l is ins0411=0xDD, ins0203=0 (hu) / 1 (hs, st.h.hi)
+#   byte pre is ins0411=0xE5, word0 bits2..0 select ld.bu/st.b/ld.bs + n[8]
+#   byte pin.l is ins0411=0xED, word0 bits2..0 select ld.bu/st.b/ld.bs + n[8]
+#   half word1 bit0 is the load/store selector (0 load / 1 store); byte uses word0 bit1.
+#
+# Overlap semantics (pi32v2.toml hardware notes):
+#   loads: load/capture old address and value first, update base, write dest last so
+#          dest==base retains the loaded value, not the updated address.
+#   stores: capture source before writing memory and updating base so source==base
+#          stores the old base value, then base is updated.
+###########################################################################################
+
+# Note: st.w.pre (word0 ins0411=0xCD & ins0303=0, word1 low2=3) is already
+# covered by the historical constructor in the Store Double Word section
+# (line ~629, named addsdw), with identical encoding and semantics.
+
+# rA = *:4 [rB++=n]  (word post-update-with-load)
+:ld.w.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xCD & ins0303=1 & imm0002 ; eregA & eregB & imm2427 & imm1819 & imm1617=0
+[ n = ((((imm0002 << 6) | (imm2427 << 2) | imm1819) ^ 0x100) - 0x100) * 4; ]
+{
+    local addr:4 = eregB;
+    local val:4 = *:4 addr;
+    eregB = addr + n;
+    eregA = val;
+}
+
+# *:4 [rB++=n] = rA  (word post-update-with-load store)
+:st.w.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xCD & ins0303=1 & imm0002 ; eregA & eregB & imm2427 & imm1819 & imm1617=1
+[ n = ((((imm0002 << 6) | (imm2427 << 2) | imm1819) ^ 0x100) - 0x100) * 4; ]
+{
+    local addr:4 = eregB;
+    local val:4 = eregA;
+    *:4 addr = val;
+    eregB = addr + n;
+}
+
+# rA = h[++rB=n] (u)  (half pre)
+:ld.hu.pre eregA, [++eregB=n] is group=7 & ins0411=0xD5 & ins0203=2 & imm0001 ; eregA & eregB & imm2427 & imm1719 & imm1616=0
+[ n = ((((imm0001 << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+    local addr:4 = eregB + n;
+    local val:2 = *:2 addr;
+    eregB = addr;
+    eregA = zext(val);
+}
+
+# rA = h[++rB=n] (s)  (half pre)
+:ld.hs.pre eregA, [++eregB=n] is group=7 & ins0411=0xD5 & ins0203=3 & imm0001 ; eregA & eregB & imm2427 & imm1719 & imm1616=0
+[ n = ((((imm0001 << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+    local addr:4 = eregB + n;
+    local val:2 = *:2 addr;
+    eregB = addr;
+    eregA = sext(val);
+}
+
+# h[++rB=n] = rA.lo  (half pre store)
+:st.h.pre eregA, [++eregB=n] is group=7 & ins0411=0xD5 & ins0203=2 & imm0001 ; eregA & eregB & imm2427 & imm1719 & imm1616=1
+[ n = ((((imm0001 << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+    local addr:4 = eregB + n;
+    local val:4 = eregA;
+    *:2 addr = val:2;
+    eregB = addr;
+}
+
+# h[++rB=n] = rA.hi  (half pre store)
+:st.h.hi.pre eregA, [++eregB=n] is group=7 & ins0411=0xD5 & ins0203=3 & imm0001 ; eregA & eregB & imm2427 & imm1719 & imm1616=1
+[ n = ((((imm0001 << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+    local addr:4 = eregB + n;
+    local val:4 = eregA;
+    local hi:4 = val >> 16;
+    *:2 addr = hi:2;
+    eregB = addr;
+}
+
+# rA = h[rB++=n] (u)  (half post-update-with-load)
+:ld.hu.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xDD & ins0203=0 & imm0001 ; eregA & eregB & imm2427 & imm1719 & imm1616=0
+[ n = ((((imm0001 << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+    local addr:4 = eregB;
+    local val:2 = *:2 addr;
+    eregB = addr + n;
+    eregA = zext(val);
+}
+
+# rA = h[rB++=n] (s)  (half post-update-with-load)
+:ld.hs.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xDD & ins0203=1 & imm0001 ; eregA & eregB & imm2427 & imm1719 & imm1616=0
+[ n = ((((imm0001 << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+    local addr:4 = eregB;
+    local val:2 = *:2 addr;
+    eregB = addr + n;
+    eregA = sext(val);
+}
+
+# h[rB++=n] = rA.lo  (half post-update-with-load store)
+:st.h.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xDD & ins0203=0 & imm0001 ; eregA & eregB & imm2427 & imm1719 & imm1616=1
+[ n = ((((imm0001 << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+    local addr:4 = eregB;
+    local val:4 = eregA;
+    *:2 addr = val:2;
+    eregB = addr + n;
+}
+
+# h[rB++=n] = rA.hi  (half post-update-with-load store)
+:st.h.hi.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xDD & ins0203=1 & imm0001 ; eregA & eregB & imm2427 & imm1719 & imm1616=1
+[ n = ((((imm0001 << 7) | (imm2427 << 3) | imm1719) ^ 0x100) - 0x100) * 2; ]
+{
+    local addr:4 = eregB;
+    local val:4 = eregA;
+    local hi:4 = val >> 16;
+    *:2 addr = hi:2;
+    eregB = addr + n;
+}
+
+# rA = b[++rB=n] (u)  (byte pre)
+:ld.bu.pre eregA, [++eregB=n] is group=7 & ins0411=0xE5 & ins0203=2 & bit0101=0 & imm0000 ; eregA & eregB & imm2427 & imm1619
+[ n = ((((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100); ]
+{
+    local addr:4 = eregB + n;
+    local val:1 = *:1 addr;
+    eregB = addr;
+    eregA = zext(val);
+}
+
+# rA = b[++rB=n] (s)  (byte pre)
+:ld.bs.pre eregA, [++eregB=n] is group=7 & ins0411=0xE5 & ins0203=3 & bit0101=0 & imm0000 ; eregA & eregB & imm2427 & imm1619
+[ n = ((((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100); ]
+{
+    local addr:4 = eregB + n;
+    local val:1 = *:1 addr;
+    eregB = addr;
+    eregA = sext(val);
+}
+
+# b[++rB=n] = rA.lo  (byte pre store)
+:st.b.pre eregA, [++eregB=n] is group=7 & ins0411=0xE5 & ins0203=2 & bit0101=1 & imm0000 ; eregA & eregB & imm2427 & imm1619
+[ n = ((((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100); ]
+{
+    local addr:4 = eregB + n;
+    local val:4 = eregA;
+    *:1 addr = val:1;
+    eregB = addr;
+}
+
+# rA = b[rB++=n] (u)  (byte post-update-with-load)
+:ld.bu.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xED & ins0203=0 & bit0101=0 & imm0000 ; eregA & eregB & imm2427 & imm1619
+[ n = ((((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100); ]
+{
+    local addr:4 = eregB;
+    local val:1 = *:1 addr;
+    eregB = addr + n;
+    eregA = zext(val);
+}
+
+# rA = b[rB++=n] (s)  (byte post-update-with-load)
+:ld.bs.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xED & ins0203=1 & bit0101=0 & imm0000 ; eregA & eregB & imm2427 & imm1619
+[ n = ((((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100); ]
+{
+    local addr:4 = eregB;
+    local val:1 = *:1 addr;
+    eregB = addr + n;
+    eregA = sext(val);
+}
+
+# b[rB++=n] = rA.lo  (byte post-update-with-load store)
+:st.b.pin.l eregA, [eregB++=n] is group=7 & ins0411=0xED & ins0203=0 & bit0101=1 & imm0000 ; eregA & eregB & imm2427 & imm1619
+[ n = ((((imm0000 << 8) | (imm2427 << 4) | imm1619) ^ 0x100) - 0x100); ]
+{
+    local addr:4 = eregB;
+    local val:4 = eregA;
+    *:1 addr = val:1;
+    eregB = addr + n;
+}
+
+###########################################################################################
+# Follow-up 9: remaining stack/long-pre loads and register pre-increment family
+#
+# Encodings from pi32v2.toml:
+#   ld.hs.sp.l : ins0411=0x9D & ins0303=1 & imm0002=1 ; eregA & imm1727 & imm1616=0
+#   ld.d.pre   : ins0411=0xC5 & ins0303=0 & imm0002 ; edregA & imm2427 & eregB & imm1819 & imm1617=2
+#                (second-word bit 12 is ignored by hardware; do not constrain it)
+#   .prer half : word0 0xEDDC = ins0411=0xDD & ins0303=1 & imm0002=4
+#   .prer byte : word0 0xEEDC = ins0411=0xED & ins0303=1 & imm0002=4
+#                word1: top nibble dest/stored, middle nibble index, third nibble base,
+#                low nibble 0=load.u, 1=store, 2=load.s
+###########################################################################################
+
+# rA = h[sp+n] (s)
+:ld.hs.sp.l eregA, [sp+n] is group=7 & ins0411=0x9D & ins0303=1 & imm0002=1 & sp ; eregA & imm1727 & imm1616=0
+[ n = imm1727 * 2; ]
+{
+    local addr:4 = sp + n;
+    local val:2 = *:2 addr;
+    eregA = sext(val);
+}
+
+# rPair = d[++rB=n]
+:ld.d.pre edregA, [++eregB=n] is group=7 & ins0411=0xC5 & ins0303=0 & imm0002 ; edregA & imm2427 & eregB & imm1819 & imm1617=2
+[ n = (((((imm0002 << 6) | (imm2427 << 2) | imm1819) ^ 0x100) - 0x100) * 4); ]
+{
+    local addr:4 = eregB + n;
+    local val:8 = *:8 addr;
+    eregB = addr;
+    edregA = val;
+}
+
+# rPair = d[++rB=rC]
+:ld.d.prer edregA, [++eregB=eregC] is group=7 & ins0411=0xC5 & ins0303=1 & imm0002=4 ; edregA & eregB & eregC & imm1619=2
+{
+    local idx:4 = eregC;
+    local addr:4 = eregB + idx;
+    local val:8 = *:8 addr;
+    eregB = addr;
+    edregA = val;
+}
+
+# rA = h[++rB=rC] (u)
+:ld.hu.prer eregA, [++eregB=eregC] is group=7 & ins0411=0xDD & ins0303=1 & imm0002=4 ; eregA & eregC & eregB & imm1619=0
+{
+    local idx:4 = eregC;
+    local addr:4 = eregB + idx;
+    local val:2 = *:2 addr;
+    eregB = addr;
+    eregA = zext(val);
+}
+
+# rA = h[++rB=rC] (s)
+:ld.hs.prer eregA, [++eregB=eregC] is group=7 & ins0411=0xDD & ins0303=1 & imm0002=4 ; eregA & eregC & eregB & imm1619=2
+{
+    local idx:4 = eregC;
+    local addr:4 = eregB + idx;
+    local val:2 = *:2 addr;
+    eregB = addr;
+    eregA = sext(val);
+}
+
+# h[++rB=rC] = rA.lo
+:st.h.prer eregA, [++eregB=eregC] is group=7 & ins0411=0xDD & ins0303=1 & imm0002=4 ; eregA & eregC & eregB & imm1619=1
+{
+    local src:4 = eregA;
+    local idx:4 = eregC;
+    local addr:4 = eregB + idx;
+    *:2 addr = src:2;
+    eregB = addr;
+}
+
+
+# rA = b[++rB=rC] (s)
+:ld.bs.prer eregA, [++eregB=eregC] is group=7 & ins0411=0xED & ins0303=1 & imm0002=4 ; eregA & eregC & eregB & imm1619=2
+{
+    local idx:4 = eregC;
+    local addr:4 = eregB + idx;
+    local val:1 = *:1 addr;
+    eregB = addr;
+    eregA = sext(val);
 }

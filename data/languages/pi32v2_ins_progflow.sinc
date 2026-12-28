@@ -129,8 +129,8 @@
 :tbb regA is group=0 & ins0412=0x010 & regA
 {
 	local addr:4 = inst_next + regA;
-	pc = inst_next + (zext(*:1 addr) << 1);
-	goto [pc];
+	local target:4 = inst_next + (zext(*:1 addr) << 1);
+	goto [target];
 }
 
 #
@@ -139,8 +139,8 @@
 :tbh regA is group=0 & ins0412=0x011 & regA
 {
 	local addr:4 = inst_next + regA;
-	pc = inst_next + (zext(*:2 addr) << 1);
-	goto [pc];
+	local target:4 = inst_next + (zext(*:2 addr) << 1);
+	goto [target];
 }
 
 ###########################################################################################
@@ -236,8 +236,8 @@
 #
 :jbe regA, imm10, jaddr9e is group=7 & ins0712=0x39 & imm0406 & regA ; imm2531 & jaddr9e
 [ imm10 = (imm0406 << 7) | imm2531; ]
-{
-    if (regA >= imm10)
+    {
+    if (regA <= imm10)
         goto jaddr9e;
 }
 
@@ -478,9 +478,27 @@
 #
 # ifs (rA < imm12) goto pcrel16sm2
 #
-:jb eregA, #imm1627, jaddr16e is group=7 & ins0012=0x1f0b ; eregA & imm1627 ; jaddr16e
+:jb eregA, #imm1627s, jaddr16e is group=7 & ins0012=0x1f0b ; eregA & imm1627s ; jaddr16e
 {
-    if (eregA s< imm1627)
+    if (eregA s< imm1627s)
+        goto jaddr16e;
+}
+
+#
+# ifs (rA >= imm12) goto pcrel16sm2
+#
+:jge eregA, #imm1627s, jaddr16e is group=7 & ins0012=0x1f0a ; eregA & imm1627s ; jaddr16e
+{
+    if (eregA s>= imm1627s)
+        goto jaddr16e;
+}
+
+#
+# ifs (rA > imm12) goto pcrel16sm2
+#
+:jg eregA, #imm1627s, jaddr16e is group=7 & ins0012=0x1f0c ; eregA & imm1627s ; jaddr16e
+{
+    if (eregA s> imm1627s)
         goto jaddr16e;
 }
 
@@ -541,6 +559,161 @@
 {
     if (eregA <= eregC)
         goto jaddr16e;
+}
+
+##
+# Floating-point conditional long branches (register/register/pcrel16sm2)
+# word0 opcode in 0xFF40..0xFF4D -> group=7 & ins0012=0x1f40..0x1f4d.
+# bfpair=(6,7)=0b10 distinguishes word1 bit7=1/bit6=0 from integer branch
+# forms (which require imm1623=0, i.e. word1 bits0..7=0).
+# IEEE comparisons: ordered predicates must be false for NaN; unordered
+# predicates are true for NaN (pi32v2.toml confirmed op0..3,8..D).
+##
+
+# iff (rA == rB) ordered  (op0)
+:bfeq eregA, eregC, jaddr16e is group=7 & ins0012=0x1f40 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto <bf_done>;
+    if (nan(b)) goto <bf_done>;
+    if (a f== b) goto jaddr16e;
+    <bf_done>
+}
+
+# iff (rA != rB or unordered)  (op1)
+:bfune eregA, eregC, jaddr16e is group=7 & ins0012=0x1f41 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto jaddr16e;
+    if (nan(b)) goto jaddr16e;
+    if (a f!= b) goto jaddr16e;
+}
+
+# iff (rA >= rB or unordered)  (op2)
+:bfuge eregA, eregC, jaddr16e is group=7 & ins0012=0x1f42 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto jaddr16e;
+    if (nan(b)) goto jaddr16e;
+    if (a f>= b) goto jaddr16e;
+}
+
+# iff (rA < rB) ordered  (op3)
+:bflt eregA, eregC, jaddr16e is group=7 & ins0012=0x1f43 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto <bf_done>;
+    if (nan(b)) goto <bf_done>;
+    if (a f< b) goto jaddr16e;
+    <bf_done>
+}
+
+# iff (rA > rB or unordered)  (op8)
+:bfugt eregA, eregC, jaddr16e is group=7 & ins0012=0x1f48 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto jaddr16e;
+    if (nan(b)) goto jaddr16e;
+    if (a f> b) goto jaddr16e;
+}
+
+# iff (rA <= rB) ordered  (op9)
+:bfle eregA, eregC, jaddr16e is group=7 & ins0012=0x1f49 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto <bf_done>;
+    if (nan(b)) goto <bf_done>;
+    if (a f<= b) goto jaddr16e;
+    <bf_done>
+}
+
+# iff (rA >= rB) ordered  (opA)
+:bfge eregA, eregC, jaddr16e is group=7 & ins0012=0x1f4a ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto <bf_done>;
+    if (nan(b)) goto <bf_done>;
+    if (a f>= b) goto jaddr16e;
+    <bf_done>
+}
+
+# iff (rA < rB or unordered)  (opB)
+:bfult eregA, eregC, jaddr16e is group=7 & ins0012=0x1f4b ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto jaddr16e;
+    if (nan(b)) goto jaddr16e;
+    if (a f< b) goto jaddr16e;
+}
+
+# iff (rA > rB) ordered  (opC)
+:bfgt eregA, eregC, jaddr16e is group=7 & ins0012=0x1f4c ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto <bf_done>;
+    if (nan(b)) goto <bf_done>;
+    if (a f> b) goto jaddr16e;
+    <bf_done>
+}
+
+# iff (rA <= rB or unordered)  (opD)
+:bfule eregA, eregC, jaddr16e is group=7 & ins0012=0x1f4d ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto jaddr16e;
+    if (nan(b)) goto jaddr16e;
+    if (a f<= b) goto jaddr16e;
+}
+
+# iff (rA != rB) ordered  (op4, untested in pi32v2.toml)
+:bfne eregA, eregC, jaddr16e is group=7 & ins0012=0x1f44 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto <bf_done>;
+    if (nan(b)) goto <bf_done>;
+    if (a f!= b) goto jaddr16e;
+    <bf_done>
+}
+
+# iff (rA == rB or unordered)  (op5, untested in pi32v2.toml)
+:bfueq eregA, eregC, jaddr16e is group=7 & ins0012=0x1f45 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto jaddr16e;
+    if (nan(b)) goto jaddr16e;
+    if (a f== b) goto jaddr16e;
+}
+
+# iff unordered  (op6, untested in pi32v2.toml)
+:bfuno eregA, eregC, jaddr16e is group=7 & ins0012=0x1f46 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto jaddr16e;
+    if (nan(b)) goto jaddr16e;
+}
+
+# iff ordered  (op7, untested in pi32v2.toml)
+:bford eregA, eregC, jaddr16e is group=7 & ins0012=0x1f47 ; eregA & eregC & bfpair=0b10 ; jaddr16e
+{
+    local a:4 = eregA;
+    local b:4 = eregC;
+    if (nan(a)) goto <bf_done>;
+    if (nan(b)) goto <bf_done>;
+    goto jaddr16e;
+    <bf_done>
 }
 
 ##
@@ -710,9 +883,9 @@
 #
 # ifs (rA <= #packedimm32) goto pcrel16sm2
 #
-:jbe eregA, #packedimm12, jaddr16e is group=7 & ins0012=0x1f0d ; eregA & packedimm12 ; jaddr16e
+:jbe eregA, #imm1627s, jaddr16e is group=7 & ins0012=0x1f0d ; eregA & imm1627s ; jaddr16e
 {
-    if (eregA s<= packedimm12)
+    if (eregA s<= imm1627s)
         goto jaddr16e;
 }
 
@@ -738,7 +911,7 @@
     # Skip instructions if counter is zero
     if (regA == 0) goto inst_next;
         regA = regA - 1;
-    delayslot(nwords);
+    # delayslot removed: rep block is modeled by repstart/reploop chain
 }
 
 #
@@ -774,4 +947,90 @@
 ]
 {
     rep_count = repiter;
+}
+
+###########################################################################################
+# Follow-up 9: SEVL (Send Event Local)
+# Encoding: word0 0x0042, group=0 & ins0012=0x0042
+# Hardware notes: no architected state change on PI32V2; event delivery is not modelled
+# in this SLEIGH pilot, so decode and decompile as a no-op.
+###########################################################################################
+:sevl is group=0 & ins0012=0x0042
+{
+    nop();
+}
+
+# WFE (Wait For Event): same 0x0044 control encoding; nonblocking in tested
+# application contexts and no architected state change observed, model as nop.
+:wfe is group=0 & ins0012=0x0044
+{
+    nop();
+}
+
+###########################################################################################
+# Follow-up 9 fix: remaining 0xFF2x long signed-modified-immediate branches.
+# Word0 0xFF2C = bgts.ri.l.modimm and 0xFF2D = bles.ri.l.modimm; the existing
+# 0xFF2C collision happened because the generic OR RMW rule did not constrain
+# bit12 (parallel prefix bit) and matched 0xFF2C as a 4-byte instruction.
+###########################################################################################
+:jg eregA, #modimm32, jaddr16e is group=7 & ins0012=0x1f2c ; eregA & modimm32 ; jaddr16e
+{
+    if (eregA s> modimm32)
+        goto jaddr16e;
+}
+
+:jle eregA, #modimm32, jaddr16e is group=7 & ins0012=0x1f2d ; eregA & modimm32 ; jaddr16e
+{
+    if (eregA s<= modimm32)
+        goto jaddr16e;
+}
+###########################################################################################
+# Follow-up 9 fix: flag-conditioned short branches (bc.* family)
+# Word0 opcodes 0xE840..0xEEC0, two words = 4 bytes; target is signed 16-bit * 2
+# relative to the instruction end. PSR bits: V=0 C=1 Z=2 N=3.
+###########################################################################################
+:bc.eq jaddr16 is group=7 & ins0011=0x840 ; jaddr16
+{
+    if ((psr & 4) != 0) goto jaddr16;
+}
+:bc.ne jaddr16 is group=7 & ins0011=0x8c0 ; jaddr16
+{
+    if ((psr & 4) == 0) goto jaddr16;
+}
+:bc.cs jaddr16 is group=7 & ins0011=0x940 ; jaddr16
+{
+    if ((psr & 2) != 0) goto jaddr16;
+}
+:bc.cc jaddr16 is group=7 & ins0011=0x9c0 ; jaddr16
+{
+    if ((psr & 2) == 0) goto jaddr16;
+}
+:bc.hi jaddr16 is group=7 & ins0011=0xc40 ; jaddr16
+{
+    if ((psr & 2) != 0 && (psr & 4) == 0) goto jaddr16;
+}
+:bc.ls jaddr16 is group=7 & ins0011=0xcc0 ; jaddr16
+{
+    if ((psr & 2) == 0 || (psr & 4) != 0) goto jaddr16;
+}
+:bc.ge jaddr16 is group=7 & ins0011=0xd40 ; jaddr16
+{
+    if (((psr >> 3) & 1) == (psr & 1)) goto jaddr16;
+}
+:bc.lt jaddr16 is group=7 & ins0011=0xdc0 ; jaddr16
+{
+    if (((psr >> 3) & 1) != (psr & 1)) goto jaddr16;
+}
+:bc.gt jaddr16 is group=7 & ins0011=0xe40 ; jaddr16
+{
+    if ((psr & 4) == 0 && ((psr >> 3) & 1) == (psr & 1)) goto jaddr16;
+}
+:bc.le jaddr16 is group=7 & ins0011=0xec0 ; jaddr16
+{
+    if ((psr & 4) != 0 || ((psr >> 3) & 1) != (psr & 1)) goto jaddr16;
+}
+# Follow-up 9 fix: SEVG (Send Event Global, 2-byte control opcode 0x0043)
+:sevg is group=0 & ins0012=0x0043
+{
+    nop();
 }
